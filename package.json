@@ -1,0 +1,62 @@
+{
+  "name": "hazforge-cli",
+  "version": "0.0.1",
+  "description": "A developer toolkit for managing AI agent skills.",
+  "author": "Matheus Cardoso",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "hazforge": "./dist/index.js"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MatheusFCardoso/hazforge-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/MatheusFCardoso/hazforge-cli/issues"
+  },
+  "homepage": "https://github.com/MatheusFCardoso/hazforge-cli#readme",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "start": "node dist/index.js",
+    "build": "tsdown",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "typecheck": "tsc --noEmit",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "pretest:watch": "npm run build",
+    "test:watch": "vitest",
+    "pretest:coverage": "npm run build",
+    "test:coverage": "vitest run --coverage",
+    "prepare": "npm run build"
+  },
+  "dependencies": {
+    "@clack/prompts": "1.9.0",
+    "chalk": "6.0.1",
+    "commander": "15.1.0",
+    "figlet": "1.13.0",
+    "gradient-string": "3.0.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
+    "eslint": "10.16.0",
+    "prettier": "3.10.2",
+    "tsdown": "0.23.8",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
+}
