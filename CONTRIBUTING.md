@@ -26,7 +26,8 @@ node dist/index.js --help
 node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
-npm run test:installation -- --git
+npm run pack:release
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.1.tgz
 git diff --check
 git status --short
 ```
@@ -35,9 +36,11 @@ Use `npm run format` and `npm run lint:fix` when needed. Add deterministic behav
 
 For a repository without commits, `git diff --check` does not inspect untracked files. Use an isolated temporary `GIT_INDEX_FILE`, populate it from the working tree with `git add --all`, and run `git diff --cached --check` against that temporary index. Delete the temporary index afterward. Do not stage files in the real index just to validate them.
 
-Generate an archive with `npm pack --pack-destination <temporary-directory>`. Install that archive with `npm install --prefix <isolated-directory> --no-audit --no-fund <archive-path>`, then run its executable using Node and verify its version, help, and default non-interactive output. Do not modify the owner's global NPM installation. `npm link` is for the owner's optional local use.
+Build explicitly with `npm run build` after installing dependencies. There is no `prepare`, `prepack` or end-user compilation hook. Generate the archive and SHA-256 with `npm run pack:release`; pass an optional destination with `npm run pack:release -- <directory>`. Generated archives and `artifacts/` remain untracked.
 
-`test:installation` packs the working tree and installs the archive globally into a disposable prefix with production dependencies. It validates package contents, installed executable shims, exit codes, streams, and error diagnostics. Registry access is required; ordinary Vitest tests remain offline. The `--git` variant installs the committed checkout revision via a Git file URL. It prints the full failure output and reports the specific npm 11 missing-tsdown preparation failure as a known external limitation; every other failure is blocking. Neither check commits, publishes, or changes the owner's global installation.
+`test:installation` packs the current build and installs it globally into a disposable prefix outside the checkout. `--artifact <path>` instead uses an existing archive and requires its `.sha256` sidecar. It validates package contents, installed executable shims, exit codes, streams, error diagnostics and uninstallation. Registry access is required; ordinary Vitest tests remain offline. No checkout dependencies or globally installed build tools may rescue the installed CLI. Git installation is no longer supported and is not a required check.
+
+CI packages once after cross-platform quality checks, then tests that same archive on Node.js 24 and 26 across all three systems without installing checkout dependencies in the smoke jobs. The separate manual workflow creates only a release draft. See [docs/releases.md](docs/releases.md) for triggers, permissions, version checks and owner authorization. Runtime behavior changes require focused tests; distribution helpers have offline archive, lifecycle, checksum and version validation tests.
 
 ## Documentation and review
 

@@ -190,11 +190,7 @@ npm run build
 npm link
 ```
 
-Also prepare the package for future installation directly from GitHub:
-
-```bash
-npm install -g github:MatheusFCardoso/hazforge-cli
-```
+Distribute prebuilt `.tgz` packages through GitHub Releases with SHA-256 sidecars. Build explicitly before packing; do not compile during end-user installation or introduce installation download hooks. Direct Git installation is not supported because compiled files are not tracked.
 
 Do not publish the package to NPM.
 
@@ -216,7 +212,7 @@ npm run test:watch
 npm run test:coverage
 ```
 
-Configure the preparation process required for installation from GitHub.
+Keep dependency installation separate from compilation. Do not add `prepare` or `prepack` build hooks; use explicit build and packaging scripts.
 
 Ensure compiled files are not unnecessarily tracked in Git.
 
@@ -274,7 +270,7 @@ npm run test
 
 Configure the minimum required permissions.
 
-Do not implement automatic publication or deployment.
+Ordinary CI must not publish releases. A manually dispatched workflow may create a validated draft for an existing version tag; public release publication remains an explicit owner action.
 
 ## 12. Documentation
 
