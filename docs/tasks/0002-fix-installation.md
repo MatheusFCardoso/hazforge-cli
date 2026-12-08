@@ -323,3 +323,13 @@ Windows/Linux execution and remote GitHub installation remain pending. No projec
 Work is on `fix/installation-and-logging`, version remains `0.0.1`, and all changes remain uncommitted for owner review. No push, merge, tag, release, npm publication or modification of the skill catalog was performed. The real Git index and owner's global npm installation were not used for staging or installation.
 
 Suggested commit: `fix(cli): resolve installation and logging issues`.
+
+## 11. Windows CI follow-up
+
+The owner supplied a Windows CI failure using Node.js 24.22.3 and npm 11.19.1. Packaging and global tarball installation completed (17 runtime packages); the first shim version probe then failed with `The network path was not found.` The CMD command string already included `/s /c` quoting, but the harness left Node's default Windows argv escaping enabled. The correction enables `windowsVerbatimArguments` only for this explicit CMD invocation, keeping the fixed smoke-test flags and existing outer quotes. PowerShell retains normal argv escaping.
+
+The smoke test now executes the installed artifact directly with Node before exercising shell shims and labels each runner so a future failure identifies its boundary. The npm `allowScripts` warning in the supplied log is preserved; this change does not grant script permissions or disable security policies. The installation itself returned success, and the compiled tarball does not require rebuilding at the destination.
+
+Windows confirmation requires rerunning CI; the supplied failed run is not evidence of Windows success. Earlier validation and Git-state notes above describe the initial implementation, before the owner's subsequent commit/push. Follow-up changes remain local and uncommitted.
+
+Follow-up local validation passed: formatting, lint, typecheck, all 58 Vitest tests, `git diff --check`, and real isolated tarball installation on macOS (both the direct Node runner and Unix shim). CMD/PowerShell execution remains pending a new Windows CI run. Only the smoke script, this task report and `CHANGELOG.md` changed in this follow-up; no dependencies, version, security settings or CLI runtime behavior changed.

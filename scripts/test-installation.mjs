@@ -40,13 +40,19 @@ for (const key of Object.keys(env)) {
     delete env[key];
 }
 
-function run(command, args, cwd = temporary) {
+function run(
+  command,
+  args,
+  cwd = temporary,
+  { windowsVerbatimArguments = false } = {},
+) {
   const result = spawnSync(command, args, {
     cwd,
     env,
     encoding: 'utf8',
     timeout: 240_000,
     shell: false,
+    windowsVerbatimArguments,
   });
   assert.ifError(result.error);
   assert.equal(result.signal, null);
@@ -99,15 +105,18 @@ function verifyInstallation() {
   assert.equal(installed.version, metadata.version);
   assert.equal(installed.dependencies.tsdown, undefined);
   assert.equal(existsSync(join(packageRoot, 'node_modules/tsdown')), false);
-  const runners = windows
+  const shimRunners = windows
     ? [
         (args) =>
-          run('cmd.exe', [
-            '/d',
-            '/s',
-            '/c',
-            `""${executable}" ${args.join(' ')}"`,
-          ]),
+          // This command line is already quoted for CMD's /s /c parser.
+          // Node's default argv escaping would add literal backslashes.
+          // Arguments below are fixed smoke-test flags, never user input.
+          run(
+            'cmd.exe',
+            ['/d', '/s', '/c', `""${executable}" ${args.join(' ')}"`],
+            temporary,
+            { windowsVerbatimArguments: true },
+          ),
         (args) =>
           run('powershell.exe', [
             '-NoProfile',
@@ -117,7 +126,18 @@ function verifyInstallation() {
           ]),
       ]
     : [(args) => run(executable, args)];
-  for (const invoke of runners) {
+  const runners = [
+    {
+      name: 'Node.js installed artifact',
+      invoke: (args) => run(process.execPath, [entry, ...args]),
+    },
+    ...shimRunners.map((invoke, index) => ({
+      name: windows ? ['CMD shim', 'PowerShell shim'][index] : 'Unix shim',
+      invoke,
+    })),
+  ];
+  for (const { name, invoke } of runners) {
+    process.stdout.write(`Checking ${name}.\n`);
     const version = successful(invoke(['--version']));
     assert.equal(version.stdout, `${metadata.version}\n`);
     assert.equal(version.stderr, '');
