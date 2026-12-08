@@ -1,0 +1,82 @@
+name: Prepare release draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag matching package.json (for example v0.0.1)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.resolve.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Resolve and validate the existing tag
+        id: resolve
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: node scripts/resolve-release.mjs
+
+  validate:
+    needs: resolve
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.resolve.outputs.commit }}
+
+  draft:
+    needs: [resolve, validate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.resolve.outputs.commit }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v5
+        with:
+          name: hazforge-package
+          path: artifacts
+      - name: Verify the validated package and reject existing releases
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          EXPECTED_COMMIT: ${{ needs.resolve.outputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact=$(node --input-type=module -e 'import fs from "node:fs"; const p = JSON.parse(fs.readFileSync("package.json", "utf8")); console.log(`artifacts/${p.name}-${p.version}.tgz`);')
+          node scripts/verify-package.mjs "$artifact"
+          git fetch --no-tags origin "refs/tags/$RELEASE_TAG"
+          test "$(git rev-parse 'FETCH_HEAD^{commit}')" = "$EXPECTED_COMMIT"
+          gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name' > "$RUNNER_TEMP/existing-release-tags.txt"
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          const tags = fs.readFileSync(`${process.env.RUNNER_TEMP}/existing-release-tags.txt`, 'utf8').split(/\r?\n/);
+          assert(!tags.includes(process.env.RELEASE_TAG), 'A release already exists for this tag; assets will not be overwritten.');
+          NODE
+          printf 'Validated package for %s at commit %s.\n\nReview the assets, checksum and CI results before publishing this draft.\n' "$RELEASE_TAG" "$EXPECTED_COMMIT" > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$RELEASE_TAG" "$artifact" "$artifact.sha256" --repo "$GH_REPO" --draft --verify-tag --title "$RELEASE_TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
