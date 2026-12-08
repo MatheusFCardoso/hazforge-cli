@@ -30,7 +30,7 @@ npm link
 hazforge --help
 ```
 
-`npm install` also builds through `prepare`. `npm link` is an optional, owner-run step that changes your global executable links. Without linking, use `npm start -- --help` or `node dist/index.js --help`.
+Dependency installation does not compile the CLI; run the build explicitly. `npm link` is an optional, owner-run step that changes your global executable links. Without linking, use `npm start -- --help` or `node dist/index.js --help`.
 
 ## Compiled package installation
 
@@ -40,20 +40,33 @@ Build a package from a local clone, then install the generated archive:
 git clone https://github.com/MatheusFCardoso/hazforge-cli.git
 cd hazforge-cli
 npm ci
-npm pack
+npm run build
+npm run pack:release
 npm install -g ./hazforge-cli-0.0.1.tgz
 hazforge --version
 ```
 
 The archive includes the compiled executable. Installing it requires runtime dependencies, but no TypeScript compiler or tsdown. Global installation changes your npm prefix; automated checks use a temporary prefix instead.
 
-Direct Git installation remains available through `prepare`:
+The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.1`, the intended installation command is:
 
 ```bash
-npm install -g github:MatheusFCardoso/hazforge-cli
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.1/hazforge-cli-0.0.1.tgz
 ```
 
-Some npm versions fail while preparing global Git dependencies, leaving build tools unavailable even with `--include=dev` ([npm/cli#8440](https://github.com/npm/cli/issues/8440)). Use the compiled archive workflow if this happens. Repeated `TAR_ENTRY_ERROR` and cleanup `EPERM` messages are npm diagnostics, not CLI logs; do not suppress them or disable security software. The package remains private and must not be published to NPM. No project license has been selected.
+Until publication, use the local archive workflow above. Download the archive and its `.sha256` sidecar to verify integrity before installation; see the [release guide](docs/releases.md) for Linux, macOS and PowerShell examples. To uninstall:
+
+```bash
+npm uninstall -g hazforge-cli
+```
+
+Direct installation from Git is no longer supported: source control excludes `dist/`, and installation no longer runs `prepare`. The previously observed missing-tsdown Git preparation failure remains an external npm limitation whose exact upstream cause has not been confirmed. Repeated `TAR_ENTRY_ERROR` and cleanup `EPERM` messages are npm diagnostics, not CLI logs; do not suppress them or disable security software. The package remains private and must not be published to NPM. No project license has been selected.
+
+## Distribution and releases
+
+GitHub Actions builds with tsdown and generates one versioned `.tgz` plus a SHA-256 sidecar. The same archive is tested on Ubuntu, Windows and macOS with Node.js 24 and 26. Runtime requires Node.js 24+; the matrix verifies those two major versions. Runtime dependencies are installed by npm, so registry access is still required; this is not an offline bundle. The checksum covers the archive, not dependency downloads.
+
+The manually dispatched **Prepare release draft** workflow validates an existing `vX.Y.Z` tag against `package.json`, tests its exact commit and creates a draft only after every mandatory job succeeds. It never overwrites an existing release. Publishing the draft is a separate owner action. See the [release guide](docs/releases.md) for the authorized first-release procedure. NPM Registry distribution is a future possibility and is not implemented.
 
 ## Available commands
 
@@ -82,6 +95,7 @@ Application and domain layers will own future business rules; infrastructure and
 
 ```bash
 npm ci
+npm run build
 npm run dev -- --help
 npm run start -- --version
 npm run format:check
@@ -102,12 +116,13 @@ node dist/index.js --help
 node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
-npm run test:installation -- --git
+npm run pack:release
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.1.tgz
 ```
 
 Test scripts build first so integration tests execute a current artifact. Tests cover output, version consistency, invalid arguments, interactivity, cancellation, color policy, and narrow banners without external network services. Coverage measures source imports in the test process; compiled subprocess tests do not contribute source coverage.
 
-Before delivery, also generate a local package and install it in an isolated temporary prefix, never the owner's global prefix. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete checks. CI runs on Ubuntu, macOS, and Windows for pull requests and pushes to `main`; it does not publish anything. Installation smoke tests require registry access, validate the archive in an isolated global prefix and exercise the installed shims (PowerShell and CMD on Windows). The Git check tests the committed checkout revision, explicitly reports the known npm 11 preparation limitation, and fails for other errors. Uncommitted changes are covered by the archive check.
+Before delivery, generate a local package and install it in an isolated temporary prefix, never the owner's global prefix. See [CONTRIBUTING.md](CONTRIBUTING.md) for all checks. CI runs quality checks on Ubuntu, macOS and Windows for pull requests and pushes to `main`, then packages once and tests the shared archive on Node.js 24 and 26. Ordinary CI uploads workflow artifacts without creating releases. Installation smoke tests require registry access, run outside the checkout, verify checksums when `--artifact` is supplied, exercise installed shims (PowerShell and CMD on Windows) and validate uninstallation. They do not build the application. Run `npm run build` first when testing a local package.
 
 ## Roadmap
 

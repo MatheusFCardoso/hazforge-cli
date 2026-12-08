@@ -30,7 +30,7 @@ npm link
 hazforge --help
 ```
 
-`npm install` também compila por meio de `prepare`. `npm link` é uma etapa opcional executada pelo proprietário que modifica os links globais de executáveis. Sem criar o link, utilize `npm start -- --help` ou `node dist/index.js --help`.
+A instalação de dependências não compila a CLI; execute o build explicitamente. `npm link` é uma etapa opcional executada pelo proprietário que modifica os links globais de executáveis. Sem criar o link, utilize `npm start -- --help` ou `node dist/index.js --help`.
 
 ## Instalação do pacote compilado
 
@@ -40,20 +40,33 @@ Gere um pacote a partir de um clone local e instale o arquivo resultante:
 git clone https://github.com/MatheusFCardoso/hazforge-cli.git
 cd hazforge-cli
 npm ci
-npm pack
+npm run build
+npm run pack:release
 npm install -g ./hazforge-cli-0.0.1.tgz
 hazforge --version
 ```
 
 O arquivo inclui o executável compilado. Sua instalação requer dependências de runtime, mas não exige compilador TypeScript ou tsdown. A instalação global altera seu prefixo npm; os testes automatizados utilizam um prefixo temporário.
 
-A instalação direta pelo Git continua disponível por meio de `prepare`:
+A distribuição suportada utiliza um pacote pré-compilado do GitHub Releases. Ainda não existe release oficial. Depois que o proprietário publicar `v0.0.1`, o comando previsto será:
 
 ```bash
-npm install -g github:MatheusFCardoso/hazforge-cli
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.1/hazforge-cli-0.0.1.tgz
 ```
 
-Algumas versões do npm falham ao preparar dependências Git globais, deixando as ferramentas de build indisponíveis mesmo com `--include=dev` ([npm/cli#8440](https://github.com/npm/cli/issues/8440)). Nesse caso, utilize o fluxo do pacote compilado. Mensagens repetidas `TAR_ENTRY_ERROR` e de limpeza `EPERM` são diagnósticos do npm, não logs da CLI; não as suprima nem desative programas de segurança. O pacote continua privado e não deve ser publicado no NPM. Nenhuma licença foi escolhida para o projeto.
+Até a publicação, utilize o pacote local descrito acima. Baixe o arquivo e seu `.sha256` para verificar a integridade antes de instalar; consulte o [guia de releases](docs/releases.pt-BR.md) para exemplos em Linux, macOS e PowerShell. Para desinstalar:
+
+```bash
+npm uninstall -g hazforge-cli
+```
+
+A instalação direta pelo Git não é mais suportada: o controle de versão exclui `dist/`, e a instalação não executa mais `prepare`. A falha anterior de preparação Git com tsdown indisponível permanece uma limitação externa do npm cuja causa exata no projeto upstream não foi confirmada. Mensagens repetidas `TAR_ENTRY_ERROR` e de limpeza `EPERM` são diagnósticos do npm, não logs da CLI; não as suprima nem desative programas de segurança. O pacote continua privado e não deve ser publicado no NPM. Nenhuma licença foi escolhida para o projeto.
+
+## Distribuição e releases
+
+O GitHub Actions compila com tsdown e gera um `.tgz` versionado e um arquivo SHA-256. O mesmo pacote é testado em Ubuntu, Windows e macOS com Node.js 24 e 26. O runtime exige Node.js 24+; a matriz valida essas duas versões principais. O npm instala as dependências de runtime e ainda precisa acessar o registry; o pacote não permite instalação offline. O checksum cobre o arquivo, não os downloads das dependências.
+
+O workflow manual **Prepare release draft** valida uma tag existente `vX.Y.Z` contra `package.json`, testa seu commit exato e cria um rascunho somente após o sucesso de todos os jobs obrigatórios. Releases existentes não são sobrescritas. A publicação do rascunho é uma ação separada do proprietário. Consulte o [guia de releases](docs/releases.pt-BR.md) para o procedimento da primeira release autorizada. A distribuição pelo NPM Registry permanece uma possibilidade futura e não foi implementada.
 
 ## Comandos disponíveis
 
@@ -82,6 +95,7 @@ Aplicação e domínio receberão as futuras regras de negócio; infraestrutura 
 
 ```bash
 npm ci
+npm run build
 npm run dev -- --help
 npm run start -- --version
 npm run format:check
@@ -102,12 +116,13 @@ node dist/index.js --help
 node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
-npm run test:installation -- --git
+npm run pack:release
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.1.tgz
 ```
 
 Os scripts de teste compilam primeiro para que a integração execute um artefato atualizado. Os testes cobrem saída, consistência de versão, argumentos inválidos, interatividade, cancelamento, política de cores e banners estreitos, sem serviços externos. A cobertura mede imports do código-fonte no processo de testes; os testes do compilado em subprocessos não contribuem para a cobertura do fonte.
 
-Antes da entrega, gere também um pacote local e instale-o em prefixo temporário isolado, nunca no prefixo global do proprietário. Consulte todas as verificações em [CONTRIBUTING.md](CONTRIBUTING.md). A CI executa em Ubuntu, macOS e Windows para pull requests e pushes em `main`, sem publicação. Os smoke tests de instalação exigem acesso ao registry, validam o arquivo em um prefixo global isolado e exercitam os shims instalados (PowerShell e CMD no Windows). O teste Git utiliza a revisão commitada do checkout, informa explicitamente a limitação conhecida de preparação do npm 11 e falha para outros erros. Alterações sem commit são cobertas pelo teste do pacote.
+Antes da entrega, gere um pacote local e instale-o em prefixo temporário isolado, nunca no prefixo global do proprietário. Consulte todas as verificações em [CONTRIBUTING.md](CONTRIBUTING.md). A CI executa as verificações de qualidade em Ubuntu, macOS e Windows para pull requests e pushes em `main`, gera um único pacote e testa o mesmo arquivo com Node.js 24 e 26. A CI comum armazena artefatos do workflow sem criar releases. Os smoke tests exigem acesso ao registry, executam fora do checkout, verificam o checksum quando recebem `--artifact`, exercitam os shims instalados (PowerShell e CMD no Windows) e validam a desinstalação. Eles não compilam a aplicação. Execute `npm run build` antes de testar um pacote local.
 
 ## Roadmap
 
