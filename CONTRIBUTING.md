@@ -25,6 +25,8 @@ npm run test:coverage
 node dist/index.js --help
 node dist/index.js --version
 npm pack --dry-run
+npm run test:installation
+npm run test:installation -- --git
 git diff --check
 git status --short
 ```
@@ -34,6 +36,8 @@ Use `npm run format` and `npm run lint:fix` when needed. Add deterministic behav
 For a repository without commits, `git diff --check` does not inspect untracked files. Use an isolated temporary `GIT_INDEX_FILE`, populate it from the working tree with `git add --all`, and run `git diff --cached --check` against that temporary index. Delete the temporary index afterward. Do not stage files in the real index just to validate them.
 
 Generate an archive with `npm pack --pack-destination <temporary-directory>`. Install that archive with `npm install --prefix <isolated-directory> --no-audit --no-fund <archive-path>`, then run its executable using Node and verify its version, help, and default non-interactive output. Do not modify the owner's global NPM installation. `npm link` is for the owner's optional local use.
+
+`test:installation` packs the working tree and installs the archive globally into a disposable prefix with production dependencies. It validates package contents, installed executable shims, exit codes, streams, and error diagnostics. Registry access is required; ordinary Vitest tests remain offline. The `--git` variant installs the committed checkout revision via a Git file URL. It prints the full failure output and reports the specific npm 11 missing-tsdown preparation failure as a known external limitation; every other failure is blocking. Neither check commits, publishes, or changes the owner's global installation.
 
 ## Documentation and review
 

@@ -41,7 +41,7 @@ describe('CLI orchestration', () => {
   it('handles prompt cancellation with exit code 130', async () => {
     vi.mocked(chooseAction).mockResolvedValueOnce('cancel');
     expect(await runCli([])).toBe(130);
-    expect(stderr).toBe('Cancelled.\n');
+    expect(stderr).toBe('Warning: Cancelled.\n');
   });
 
   it('never opens a menu in non-interactive mode', async () => {
@@ -69,7 +69,7 @@ describe('CLI orchestration', () => {
   it('reports argument errors only to stderr', async () => {
     expect(await runCli(['init'])).toBe(1);
     expect(stdout).toBe('');
-    expect(stderr).toContain('error:');
+    expect(stderr).toContain('Error:');
     expect(chooseAction).not.toHaveBeenCalled();
   });
 });

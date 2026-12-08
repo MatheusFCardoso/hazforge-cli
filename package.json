@@ -37,7 +37,8 @@
     "test:watch": "vitest",
     "pretest:coverage": "npm run build",
     "test:coverage": "vitest run --coverage",
-    "prepare": "npm run build"
+    "prepare": "npm run build",
+    "test:installation": "node scripts/test-installation.mjs"
   },
   "dependencies": {
     "@clack/prompts": "1.9.0",

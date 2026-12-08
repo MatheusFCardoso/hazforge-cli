@@ -12,6 +12,13 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Unit and compiled executable integration tests with V8 coverage.
 - Code quality tooling, cross-platform CI, package preparation, and bilingual documentation.
 
+### Fixed
+
+- Corrected CMD argument escaping in Windows installation smoke tests for prefixes containing spaces; added independent installed-artifact execution and runner labels.
+- Added isolated package and Git installation smoke checks across the CI operating-system matrix, including Windows shell shims and explicit npm Git preparation limitation reporting.
+- Standardized application message severity and output streams; added opt-in `--debug` diagnostics with preserved error causes.
+- Documented compiled archive installation as the preferred alternative to affected npm global Git preparation flows.
+
 ### Changed
 
 - Replaced the originally specified tsup build tool with tsdown, authorized by the owner because tsup is no longer actively maintained.

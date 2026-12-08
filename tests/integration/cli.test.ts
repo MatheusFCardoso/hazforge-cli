@@ -57,13 +57,43 @@ describe('compiled executable', () => {
     expect(result.stderr).toBe('');
   });
 
+  it('enables diagnostics without changing normal output', () => {
+    const normal = run();
+    const debug = run(['--debug']);
+    expect(debug.status).toBe(0);
+    expect(debug.stdout).toBe(normal.stdout);
+    expect(debug.stderr).toContain('Debug: Hazforge');
+    expect(debug.stderr).toBe(stripVTControlCharacters(debug.stderr));
+  });
+
+  it('keeps version output exact with debug enabled', () => {
+    const result = run(['--debug', '--version']);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(`${metadata.version}\n`);
+    expect(result.stderr).toBe('');
+  });
+
+  it('reports parsing diagnostics without duplicating the error', () => {
+    const result = run(['--debug', '--unknown']);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr.match(/Error:/g)).toHaveLength(1);
+    expect(result.stderr).toContain('Debug: Argument parsing failed');
+  });
+
+  it('does not treat debug after -- as an option', () => {
+    const result = run(['--', '--debug']);
+    expect(result.status).toBe(1);
+    expect(result.stderr).not.toContain('Debug:');
+  });
+
   it.each([['--unknown'], ['init'], ['unexpected', 'extra']])(
     'rejects invalid arguments %j',
     (...args) => {
       const result = run(args);
       expect(result.status).toBe(1);
       expect(result.stdout).toBe('');
-      expect(result.stderr).toContain('error:');
+      expect(result.stderr).toContain('Error:');
       expect(result.stderr).toContain('--help');
       expect(result.stderr).not.toContain('at file:');
     },
