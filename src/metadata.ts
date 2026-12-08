@@ -7,7 +7,9 @@ export function readMetadata() {
       readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
     );
     return packageMetadataSchema.parse(data);
-  } catch {
-    throw new Error('Unable to read package metadata. Reinstall Hazforge.');
+  } catch (cause) {
+    throw new Error('Unable to read package metadata. Reinstall Hazforge.', {
+      cause,
+    });
   }
 }

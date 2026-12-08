@@ -32,13 +32,28 @@ hazforge --help
 
 `npm install` também compila por meio de `prepare`. `npm link` é uma etapa opcional executada pelo proprietário que modifica os links globais de executáveis. Sem criar o link, utilize `npm start -- --help` ou `node dist/index.js --help`.
 
-Distribuição futura, pendente da disponibilidade do repositório e da verificação completa:
+## Instalação do pacote compilado
+
+Gere um pacote a partir de um clone local e instale o arquivo resultante:
+
+```bash
+git clone https://github.com/MatheusFCardoso/hazforge-cli.git
+cd hazforge-cli
+npm ci
+npm pack
+npm install -g ./hazforge-cli-0.0.1.tgz
+hazforge --version
+```
+
+O arquivo inclui o executável compilado. Sua instalação requer dependências de runtime, mas não exige compilador TypeScript ou tsdown. A instalação global altera seu prefixo npm; os testes automatizados utilizam um prefixo temporário.
+
+A instalação direta pelo Git continua disponível por meio de `prepare`:
 
 ```bash
 npm install -g github:MatheusFCardoso/hazforge-cli
 ```
 
-Instalações pelo Git são preparadas por `prepare`. Esse fluxo remoto ainda não foi verificado. O pacote é privado e não deve ser publicado no NPM. Nenhuma licença foi escolhida para o projeto.
+Algumas versões do npm falham ao preparar dependências Git globais, deixando as ferramentas de build indisponíveis mesmo com `--include=dev` ([npm/cli#8440](https://github.com/npm/cli/issues/8440)). Nesse caso, utilize o fluxo do pacote compilado. Mensagens repetidas `TAR_ENTRY_ERROR` e de limpeza `EPERM` são diagnósticos do npm, não logs da CLI; não as suprima nem desative programas de segurança. O pacote continua privado e não deve ser publicado no NPM. Nenhuma licença foi escolhida para o projeto.
 
 ## Comandos disponíveis
 
@@ -47,8 +62,9 @@ Instalações pelo Git são preparadas por `prepare`. Esse fluxo remoto ainda n�
 | `hazforge`           | Abre o menu inicial em terminal interativo; caso contrário, imprime ajuda e encerra |
 | `hazforge --help`    | Imprime as opções disponíveis                                                       |
 | `hazforge --version` | Imprime a versão do `package.json`                                                  |
+| `hazforge --debug`   | Executa a CLI com detalhes de diagnóstico em stderr                                 |
 
-O menu em inglês oferece Help, About e Exit. Help e About retornam ao menu. Exit encerra com código 0; o cancelamento do prompt encerra com código 130. Argumentos inválidos e erros inesperados utilizam código diferente de zero e stderr, sem stack trace.
+O menu em inglês oferece Help, About e Exit. Help e About retornam ao menu. Exit encerra com código 0; o cancelamento do prompt encerra com código 130. Argumentos inválidos e erros inesperados utilizam código diferente de zero e stderr, sem stack trace por padrão. `--debug` habilita mensagens de diagnóstico e stacks com as causas encadeadas de falhas inesperadas; as saídas de ajuda e versão permanecem iguais. Os detalhes podem incluir caminhos locais: revise-os antes de compartilhar. Mensagens normais utilizam stdout; avisos, erros e debug utilizam stderr.
 
 O banner utiliza ANSI Shadow e a paleta da forja: primary `#FF4500`, secondary `#FF8C00`, accent `#FFB347`, dark `#141414`. Terminais estreitos exibem o nome compacto. A largura é consultada a cada renderização do banner; Clack gerencia o redimensionamento do prompt. As cores respeitam `NO_COLOR` e a capacidade do terminal. Sem stdin e stdout interativos, em CI ou com `TERM=dumb`, nenhum menu ou banner é exibido. Sequências de controle do cursor em prompts interativos são distintas de cores.
 
@@ -56,7 +72,7 @@ O banner utiliza ANSI Shadow e a paleta da forja: primary `#FF4500`, secondary `
 
 - `src/index.ts`: entrada do executável e tratamento final de erros.
 - `src/commands`: argumentos e orquestração da interação da CLI.
-- `src/ui`: identidade centralizada, banner, detecção de capacidades e prompts.
+- `src/ui`: identidade centralizada, banner, detecção de capacidades, prompts e logging por severidade.
 - `src/metadata.ts` e `src/schemas`: leitura e validação dos metadados do pacote.
 - `tests/unit` e `tests/integration`: testes unitários focados e testes do executável compilado.
 
@@ -85,11 +101,13 @@ npm run test:coverage
 node dist/index.js --help
 node dist/index.js --version
 npm pack --dry-run
+npm run test:installation
+npm run test:installation -- --git
 ```
 
 Os scripts de teste compilam primeiro para que a integração execute um artefato atualizado. Os testes cobrem saída, consistência de versão, argumentos inválidos, interatividade, cancelamento, política de cores e banners estreitos, sem serviços externos. A cobertura mede imports do código-fonte no processo de testes; os testes do compilado em subprocessos não contribuem para a cobertura do fonte.
 
-Antes da entrega, gere também um pacote local e instale-o em prefixo temporário isolado, nunca no prefixo global do proprietário. Consulte todas as verificações em [CONTRIBUTING.md](CONTRIBUTING.md). A CI executa em Ubuntu, macOS e Windows para pull requests e pushes em `main`, sem publicação.
+Antes da entrega, gere também um pacote local e instale-o em prefixo temporário isolado, nunca no prefixo global do proprietário. Consulte todas as verificações em [CONTRIBUTING.md](CONTRIBUTING.md). A CI executa em Ubuntu, macOS e Windows para pull requests e pushes em `main`, sem publicação. Os smoke tests de instalação exigem acesso ao registry, validam o arquivo em um prefixo global isolado e exercitam os shims instalados (PowerShell e CMD no Windows). O teste Git utiliza a revisão commitada do checkout, informa explicitamente a limitação conhecida de preparação do npm 11 e falha para outros erros. Alterações sem commit são cobertas pelo teste do pacote.
 
 ## Roadmap
 

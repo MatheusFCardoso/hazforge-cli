@@ -16,11 +16,17 @@ describe('package metadata', () => {
   );
 
   it('reports a missing metadata file without exposing its path', () => {
+    const cause = new Error('ENOENT: private path');
     vi.mocked(readFileSync).mockImplementation(() => {
-      throw new Error('ENOENT: private path');
+      throw cause;
     });
     expect(readMetadata).toThrow(
       'Unable to read package metadata. Reinstall Hazforge.',
     );
+    try {
+      readMetadata();
+    } catch (error) {
+      expect(error).toHaveProperty('cause', cause);
+    }
   });
 });
