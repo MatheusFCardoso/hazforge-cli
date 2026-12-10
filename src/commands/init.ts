@@ -6,12 +6,14 @@ import { assertAnvilAbsent } from '../infrastructure/filesystem/anvil-repository
 import { createLogger } from '../ui/logger.js';
 import { promptAnvilProject } from '../ui/prompts.js';
 import { isInteractive } from '../ui/theme.js';
+import { selectForgeMessage } from '../ui/forge-messages.js';
 
 export async function runInit(
   yes: boolean,
   logger: ReturnType<typeof createLogger>,
 ): Promise<number> {
-  if (!yes && !isInteractive(process.stdin.isTTY, process.stdout.isTTY)) {
+  const interactive = isInteractive(process.stdin.isTTY, process.stdout.isTTY);
+  if (!yes && !interactive) {
     throw new Error(
       'Interactive initialization requires a terminal. Run hazforge init --yes to use defaults.',
     );
@@ -19,6 +21,7 @@ export async function runInit(
   const directory = process.cwd();
   await assertAnvilAbsent(directory);
   const defaults = defaultAnvilProject(directory);
+  if (!yes) logger.info('Awaken your anvil');
   const project = yes ? defaults : await promptAnvilProject(defaults);
   if (project === 'cancel') {
     logger.warning('Cancelled.');
@@ -26,7 +29,7 @@ export async function runInit(
   }
   logger.debug('Creating anvil.json in the current directory.');
   await initializeAnvil(directory, project);
-  logger.success('anvil.json created successfully.');
-  logger.info('Your anvil is ready.');
+  logger.success('anvil.json successfully forged.');
+  if (interactive) logger.info(selectForgeMessage());
   return 0;
 }

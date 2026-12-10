@@ -82,7 +82,53 @@ The manually dispatched **Prepare release draft** workflow validates an existing
 
 The English menu provides Initialize Anvil, Help, About, and Exit. Successful initialization returns to the menu. Help and About return to the menu. Exit completes with code 0; prompt cancellation completes with code 130. Invalid arguments and unexpected errors use a nonzero code and stderr, without a stack trace by default. `--debug` enables diagnostic messages and stacks with nested error causes for unexpected failures; help and version output remain unchanged. Debug details may include local paths, so review them before sharing. Normal messages use stdout; warnings, errors and debug messages use stderr.
 
-The banner uses ANSI Shadow and the forge palette: primary `#FF4500`, secondary `#FF8C00`, accent `#FFB347`, dark `#141414`. Narrow terminals display a compact product name. Width is read on each banner render; Clack manages prompt resizing. Colors respect `NO_COLOR` and terminal capabilities. Without interactive stdin and stdout, in CI, or with `TERM=dumb`, no menu or banner is displayed. Cursor-control sequences in interactive prompts are distinct from colors.
+### Forge terminal identity
+
+The interactive startup banner uses the bundled FIGlet **The Edge** font, a bronze border and decorative Elder Futhark runes. The runes are ornaments, not a translation. The original orange palette remains, complemented by gold `#FFCA79`, bronze `#BD783B` and steel `#A8A29E`. No system font installation or runtime download is required. ANSI Shadow remains an internal rendering alternative.
+
+The full composition occupies 57 columns. Smaller terminals receive a compact framed title when it fits, then wrapped plain text. Width is checked before each menu prompt; the header is redrawn when width changes. Clack handles resizing while a prompt is active. Colors respect `NO_COLOR`, including when `FORCE_COLOR` is set. Without interactive stdin/stdout, in CI, or with `TERM=dumb`, there is no menu or decorative banner. Help and version output remain undecorated.
+
+Unicode glyph coverage and cell widths depend on your terminal and font. If blocks, runes or borders render incorrectly, set `HAZFORGE_ASCII=1` to replace banner lettering and ornaments with ASCII. This controls banner decoration; Clack retains its own prompt symbols. `NO_COLOR` disables colors independently and does not disable Unicode. Supported targets include Windows Terminal/PowerShell, macOS Terminal, Linux terminals and the VS Code integrated terminal; glyph rendering still requires visual verification in each environment.
+
+```bash
+# macOS / Linux
+HAZFORGE_ASCII=1 hazforge
+NO_COLOR=1 hazforge
+```
+
+```powershell
+# PowerShell
+$env:HAZFORGE_ASCII = '1'
+hazforge
+```
+
+Interactive initialization opens with `Info: Awaken your anvil`, preserving the project name, version and description prompts. After successful persistence:
+
+```text
+Success: anvil.json successfully forged.
+Info: Every legend begins with a single strike.
+```
+
+The second line varies between short forge phrases only in interactive terminals. CI and redirected output receive exactly the technical confirmation, without random phrases. Failed or cancelled operations never emit a success message. Cursor-control sequences in interactive prompts are distinct from colors.
+
+Monochrome startup preview:
+
+```text
+╔═══════════════════════════════════════════════════════╗
+║                       ᚠ · ᚲ · ᚨ                       ║
+║                                                       ║
+║  ▄  █ ██   ▄▄▄▄▄▄   ▄████  ████▄ █▄▄▄▄   ▄▀  ▄███▄    ║
+║ █   █ █ █ ▀   ▄▄▀   █▀   ▀ █   █ █  ▄▀ ▄▀    █▀   ▀   ║
+║ ██▀▀█ █▄▄█ ▄▀▀   ▄▀ █▀▀    █   █ █▀▀▌  █ ▀▄  ██▄▄     ║
+║ █   █ █  █ ▀▀▀▀▀▀   █      ▀████ █  █  █   █ █▄   ▄▀  ║
+║    █     █           █             █    ███  ▀███▀    ║
+║   ▀     █             ▀           ▀                   ║
+║        ▀                                              ║
+║                                                       ║
+║           Forge your development workflow.            ║
+║                        v0.0.2                         ║
+╚═══════════════════════════════════════════════════════╝
+```
 
 ## Anvil Manifest
 

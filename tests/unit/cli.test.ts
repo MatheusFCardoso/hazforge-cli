@@ -52,6 +52,36 @@ describe('CLI orchestration', () => {
     expect(await runCli([])).toBe(0);
     expect(stdout).toContain('Usage: hazforge');
     expect(chooseAction).not.toHaveBeenCalled();
+    expect(stdout).not.toMatch(/[╔ᚠ▄]|Forge your development workflow/);
+  });
+
+  it('redraws only when width changes between menu prompts', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      process.stdout,
+      'columns',
+    );
+    Object.defineProperty(process.stdout, 'columns', {
+      configurable: true,
+      writable: true,
+      value: 80,
+    });
+    try {
+      vi.mocked(chooseAction)
+        .mockImplementationOnce(async () => {
+          process.stdout.columns = 30;
+          return 'help';
+        })
+        .mockResolvedValueOnce('help')
+        .mockResolvedValueOnce('exit');
+      expect(await runCli([])).toBe(0);
+      expect(stdout.match(/v0\.0\.2/g)).toHaveLength(2);
+      expect(stdout).toContain('╔');
+      expect(stdout).toContain('Hazforge\nForge your development\nworkflow.');
+    } finally {
+      if (descriptor)
+        Object.defineProperty(process.stdout, 'columns', descriptor);
+      else Reflect.deleteProperty(process.stdout, 'columns');
+    }
   });
 
   it('propagates unexpected failures to the entrypoint', async () => {

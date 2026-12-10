@@ -82,7 +82,53 @@ O workflow manual **Prepare release draft** valida uma tag existente `vX.Y.Z` co
 
 O menu em inglês oferece Initialize Anvil, Help, About e Exit. A inicialização bem-sucedida retorna ao menu. Help e About retornam ao menu. Exit encerra com código 0; o cancelamento do prompt encerra com código 130. Argumentos inválidos e erros inesperados utilizam código diferente de zero e stderr, sem stack trace por padrão. `--debug` habilita mensagens de diagnóstico e stacks com as causas encadeadas de falhas inesperadas; as saídas de ajuda e versão permanecem iguais. Os detalhes podem incluir caminhos locais: revise-os antes de compartilhar. Mensagens normais utilizam stdout; avisos, erros e debug utilizam stderr.
 
-O banner utiliza ANSI Shadow e a paleta da forja: primary `#FF4500`, secondary `#FF8C00`, accent `#FFB347`, dark `#141414`. Terminais estreitos exibem o nome compacto. A largura é consultada a cada renderização do banner; Clack gerencia o redimensionamento do prompt. As cores respeitam `NO_COLOR` e a capacidade do terminal. Sem stdin e stdout interativos, em CI ou com `TERM=dumb`, nenhum menu ou banner é exibido. Sequências de controle do cursor em prompts interativos são distintas de cores.
+### Identidade de forja no terminal
+
+O banner inicial interativo utiliza a fonte FIGlet **The Edge** incluída na dependência, uma borda em bronze e runas decorativas do Elder Futhark. As runas são ornamentos, não uma tradução. A paleta laranja original permanece, complementada por dourado `#FFCA79`, bronze `#BD783B` e aço `#A8A29E`. Não é necessário instalar fontes do sistema nem realizar downloads em runtime. ANSI Shadow permanece como alternativa interna de renderização.
+
+A composição completa ocupa 57 colunas. Terminais menores recebem um título compacto com borda quando houver espaço e, depois, texto simples com quebra de linhas. A largura é consultada antes de cada prompt do menu; o cabeçalho é redesenhado quando ela muda. Clack gerencia o redimensionamento durante um prompt ativo. As cores respeitam `NO_COLOR`, inclusive quando `FORCE_COLOR` está definido. Sem stdin/stdout interativos, em CI ou com `TERM=dumb`, não há menu nem banner decorativo. As saídas de ajuda e versão continuam sem decoração.
+
+A cobertura de glifos Unicode e suas larguras dependem do terminal e da fonte utilizada. Se blocos, runas ou bordas aparecerem incorretamente, defina `HAZFORGE_ASCII=1` para substituir o lettering e os ornamentos do banner por ASCII. Esse controle afeta a decoração do banner; Clack mantém seus próprios símbolos de prompt. `NO_COLOR` desativa cores de forma independente e não desativa Unicode. Os ambientes contemplados incluem Windows Terminal/PowerShell, macOS Terminal, terminais Linux e o terminal integrado do VS Code; a renderização dos glifos ainda requer verificação visual em cada ambiente.
+
+```bash
+# macOS / Linux
+HAZFORGE_ASCII=1 hazforge
+NO_COLOR=1 hazforge
+```
+
+```powershell
+# PowerShell
+$env:HAZFORGE_ASCII = '1'
+hazforge
+```
+
+A inicialização interativa começa com `Info: Awaken your anvil`, preservando os prompts de nome, versão e descrição do projeto. Após a persistência bem-sucedida:
+
+```text
+Success: anvil.json successfully forged.
+Info: Every legend begins with a single strike.
+```
+
+A segunda linha varia entre frases curtas de forja somente em terminais interativos. CI e saída redirecionada recebem exatamente a confirmação técnica, sem frases aleatórias. Operações que falharam ou foram canceladas nunca emitem mensagem de sucesso. Sequências de controle do cursor em prompts interativos são distintas de cores.
+
+Prévia monocromática da inicialização:
+
+```text
+╔═══════════════════════════════════════════════════════╗
+║                       ᚠ · ᚲ · ᚨ                       ║
+║                                                       ║
+║  ▄  █ ██   ▄▄▄▄▄▄   ▄████  ████▄ █▄▄▄▄   ▄▀  ▄███▄    ║
+║ █   █ █ █ ▀   ▄▄▀   █▀   ▀ █   █ █  ▄▀ ▄▀    █▀   ▀   ║
+║ ██▀▀█ █▄▄█ ▄▀▀   ▄▀ █▀▀    █   █ █▀▀▌  █ ▀▄  ██▄▄     ║
+║ █   █ █  █ ▀▀▀▀▀▀   █      ▀████ █  █  █   █ █▄   ▄▀  ║
+║    █     █           █             █    ███  ▀███▀    ║
+║   ▀     █             ▀           ▀                   ║
+║        ▀                                              ║
+║                                                       ║
+║           Forge your development workflow.            ║
+║                        v0.0.2                         ║
+╚═══════════════════════════════════════════════════════╝
+```
 
 ## Anvil Manifest
 

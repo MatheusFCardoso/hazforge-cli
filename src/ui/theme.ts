@@ -4,12 +4,16 @@ import type { ColorSupportLevel } from 'chalk';
 export const identity = {
   name: 'Hazforge',
   tagline: 'Forge your development workflow.',
-  font: 'ANSI Shadow',
+  font: 'The Edge',
+  legacyFont: 'ANSI Shadow',
   palette: {
     primary: '#FF4500',
     secondary: '#FF8C00',
     accent: '#FFB347',
     dark: '#141414',
+    gold: '#FFCA79',
+    bronze: '#BD783B',
+    steel: '#A8A29E',
   },
 } as const;
 
@@ -37,5 +41,12 @@ export function createTheme(level: ColorSupportLevel) {
   return {
     title: chalk.hex(identity.palette.primary),
     accent: chalk.hex(identity.palette.accent),
+    border: chalk.hex(identity.palette.bronze),
+    metal: chalk.hex(identity.palette.steel),
+    gold: chalk.hex(identity.palette.gold),
   };
+}
+
+export function useAscii(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.HAZFORGE_ASCII === '1';
 }

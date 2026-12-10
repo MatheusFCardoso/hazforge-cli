@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { stripVTControlCharacters } from 'node:util';
 import { colorLevel, createTheme, isInteractive } from '../../src/ui/theme.js';
-import { renderBanner } from '../../src/ui/banner.js';
+import { useAscii } from '../../src/ui/theme.js';
 
 describe('terminal capabilities', () => {
   it.each([
@@ -38,24 +38,17 @@ describe('terminal capabilities', () => {
 });
 
 describe('visual identity', () => {
-  it('uses ANSI Shadow in wide terminals and adapts to the current width', () => {
-    const wide = renderBanner(120, 0);
-    expect(wide.split('\n').length).toBeGreaterThan(1);
-    expect(wide).toContain('██');
-    expect(renderBanner(30, 0)).toBe('Hazforge');
-    expect(renderBanner(120, 0)).toBe(wide);
-    expect(stripVTControlCharacters(wide)).toBe(wide);
-  });
-
-  it('applies supported colors and disables them at level zero', () => {
+  it('keeps theme colors optional', () => {
     expect(createTheme(0).title('Hazforge')).toBe('Hazforge');
     expect(createTheme(1).title('Hazforge')).not.toBe('Hazforge');
-    expect(stripVTControlCharacters(renderBanner(30, 1))).toBe('Hazforge');
-    expect(stripVTControlCharacters(renderBanner(120, 2))).toBe(
-      renderBanner(120, 0),
-    );
-    expect(stripVTControlCharacters(renderBanner(120, 3))).toBe(
-      renderBanner(120, 0),
-    );
+    for (const style of Object.values(createTheme(3))) {
+      expect(stripVTControlCharacters(style('Forge'))).toBe('Forge');
+    }
+  });
+  it('requires an explicit ASCII override independent of color policy', () => {
+    expect(useAscii({})).toBe(false);
+    expect(useAscii({ NO_COLOR: '' })).toBe(false);
+    expect(useAscii({ HAZFORGE_ASCII: '0' })).toBe(false);
+    expect(useAscii({ HAZFORGE_ASCII: '1' })).toBe(true);
   });
 });

@@ -32,7 +32,8 @@ Use modular architecture inspired by Clean Architecture, without unnecessary abs
 ## Terminal identity, logging and errors
 
 - Centralize visual identity in `src/ui`: primary `#FF4500`, secondary `#FF8C00`, accent `#FFB347`, dark `#141414`.
-- Preserve the configurable Figlet ANSI Shadow banner and tagline: “Forge your development workflow.”
+- Use the Figlet The Edge banner by default, retaining ANSI Shadow as an internal alternative, and preserve the tagline: “Forge your development workflow.”
+- Keep forge ornaments and thematic messages in UI modules; support `HAZFORGE_ASCII=1` for ASCII banner decoration and suppress decoration in non-interactive execution.
 - Respect `NO_COLOR`, terminal color support, current terminal width, resizing and Windows/Linux/macOS compatibility.
 - Never show decorative banners or request input in non-interactive execution. Commands requiring interaction must explain their non-interactive alternative.
 - Reuse the centralized logger and severity levels. Normal messages use stdout; warnings, errors and diagnostics use stderr.

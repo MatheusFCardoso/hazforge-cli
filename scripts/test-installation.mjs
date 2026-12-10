@@ -167,7 +167,7 @@ function verifyInstallation() {
     assert.match(initHelp.stdout, /-y, --yes/);
     const projectDirectory = mkdtempSync(join(temporary, 'anvil project '));
     const init = successful(invoke(['init', '--yes'], projectDirectory));
-    assert.match(init.stdout, /Success: anvil.json created successfully/);
+    assert.match(init.stdout, /^Success: anvil.json successfully forged\.\n$/);
     assert.equal(init.stderr, '');
     const manifestPath = join(projectDirectory, 'anvil.json');
     const manifestBytes = readFileSync(manifestPath, 'utf8');

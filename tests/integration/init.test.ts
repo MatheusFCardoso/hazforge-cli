@@ -50,9 +50,7 @@ describe('compiled Anvil initialization', () => {
     async (flag) => {
       const result = run(['init', flag]);
       expect(result.status).toBe(0);
-      expect(result.stdout).toBe(
-        'Success: anvil.json created successfully.\nInfo: Your anvil is ready.\n',
-      );
+      expect(result.stdout).toBe('Success: anvil.json successfully forged.\n');
       expect(result.stderr).toBe('');
       expect(await fs.readFile(join(directory, 'anvil.json'), 'utf8')).toBe(
         '{\n  "schemaVersion": 1,\n  "name": "my-anvil-project",\n  "version": "0.0.1",\n  "description": "",\n  "agents": [],\n  "skills": {}\n}\n',
@@ -82,6 +80,7 @@ describe('compiled Anvil initialization', () => {
   );
   it.each([
     { CI: 'true' },
+    { CI: 'true', HAZFORGE_ASCII: '1' },
     { NO_COLOR: '' },
     { NO_COLOR: '1' },
     { TERM: 'dumb' },
@@ -90,6 +89,7 @@ describe('compiled Anvil initialization', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toBe(stripVTControlCharacters(result.stdout));
     expect(result.stdout).not.toMatch(/██|Project name|Choose an action/);
+    expect(result.stdout).toBe('Success: anvil.json successfully forged.\n');
     expect(result.stderr).toBe('');
   });
   it.each([

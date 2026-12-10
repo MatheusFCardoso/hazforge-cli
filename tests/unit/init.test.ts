@@ -5,6 +5,7 @@ import { assertAnvilAbsent } from '../../src/infrastructure/filesystem/anvil-rep
 import { promptAnvilProject } from '../../src/ui/prompts.js';
 import { createLogger } from '../../src/ui/logger.js';
 import * as theme from '../../src/ui/theme.js';
+import * as forge from '../../src/ui/forge-messages.js';
 
 vi.mock('../../src/application/initialize-anvil.js', async (original) => ({
   ...(await original<
@@ -24,6 +25,7 @@ beforeEach(() => {
   vi.mocked(assertAnvilAbsent).mockReset();
   vi.mocked(promptAnvilProject).mockReset();
   vi.spyOn(theme, 'isInteractive').mockReturnValue(true);
+  vi.spyOn(forge, 'selectForgeMessage').mockReturnValue(forge.forgeMessages[1]);
   stdout = '';
   stderr = '';
   vi.spyOn(process.stdout, 'write').mockImplementation((text) => {
@@ -47,10 +49,9 @@ describe('init coordination', () => {
       version: '0.0.1',
       description: '',
     });
-    expect(stdout).toBe(
-      'Success: anvil.json created successfully.\nInfo: Your anvil is ready.\n',
-    );
+    expect(stdout).toBe('Success: anvil.json successfully forged.\n');
     expect(stderr).toBe('');
+    expect(forge.selectForgeMessage).not.toHaveBeenCalled();
   });
   it('requires --yes outside an interactive terminal', async () => {
     vi.spyOn(theme, 'isInteractive').mockReturnValue(false);
@@ -76,12 +77,41 @@ describe('init coordination', () => {
     vi.mocked(promptAnvilProject).mockResolvedValueOnce(project);
     expect(await runInit(false, createLogger())).toBe(0);
     expect(initializeAnvil).toHaveBeenCalledWith(process.cwd(), project);
+    expect(stdout).toBe(
+      `Info: Awaken your anvil\nSuccess: anvil.json successfully forged.\nInfo: ${forge.forgeMessages[1]}\n`,
+    );
+  });
+  it('emits neither confirmation nor phrase while persistence is pending', async () => {
+    let complete!: () => void;
+    vi.mocked(initializeAnvil).mockReturnValueOnce(
+      new Promise((resolve) => {
+        complete = () =>
+          resolve({
+            schemaVersion: 1,
+            name: 'project',
+            version: '0.0.1',
+            description: '',
+            agents: [],
+            skills: {},
+          });
+      }),
+    );
+    const operation = runInit(true, createLogger());
+    await vi.waitFor(() => expect(initializeAnvil).toHaveBeenCalled());
+    expect(stdout).toBe('');
+    expect(forge.selectForgeMessage).not.toHaveBeenCalled();
+    complete();
+    expect(await operation).toBe(0);
+    expect(stdout).toBe(
+      `Success: anvil.json successfully forged.\nInfo: ${forge.forgeMessages[1]}\n`,
+    );
   });
   it('cancels without invoking the writer and preserves exit code 130', async () => {
     vi.mocked(promptAnvilProject).mockResolvedValueOnce('cancel');
     expect(await runInit(false, createLogger())).toBe(130);
     expect(initializeAnvil).not.toHaveBeenCalled();
-    expect(stdout).toBe('');
+    expect(stdout).toBe('Info: Awaken your anvil\n');
+    expect(forge.selectForgeMessage).not.toHaveBeenCalled();
     expect(stderr).toBe('Warning: Cancelled.\n');
   });
   it('propagates write errors to the central boundary without success output', async () => {
@@ -93,5 +123,6 @@ describe('init coordination', () => {
     );
     expect(stdout).toBe('');
     expect(stderr).toContain('Debug: Creating anvil.json');
+    expect(forge.selectForgeMessage).not.toHaveBeenCalled();
   });
 });

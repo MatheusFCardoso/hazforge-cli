@@ -6,6 +6,9 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Bronze-framed The Edge startup banner, decorative runes, responsive layouts and explicit `HAZFORGE_ASCII=1` banner fallback.
+- Forge-inspired initialization heading and interactive success phrases, selected only after successful manifest persistence.
+
 - Anvil Manifest schema version 1 with strict validation, internal reading and independent project/skill versions.
 - Interactive `hazforge init`, automatic `-y`/`--yes` initialization and the shared Initialize Anvil menu action.
 - Exclusive manifest creation with complete-file publication, overwrite/race protection and cancellation handling.
@@ -28,6 +31,9 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Documented compiled archive installation as the preferred alternative to affected npm global Git preparation flows.
 
 ### Changed
+
+- Made The Edge the default FIGlet font, retaining ANSI Shadow as an internal alternative.
+- Initialization now confirms `anvil.json successfully forged.`; CI and non-interactive output omit decorative phrases.
 
 - Updated the CLI package version to `0.0.2` with explicit owner authorization; Anvil schema version `1` and default project version `0.0.1` remain independent.
 

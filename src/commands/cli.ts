@@ -4,12 +4,7 @@ import { readMetadata } from '../metadata.js';
 import { renderBanner } from '../ui/banner.js';
 import { chooseAction } from '../ui/prompts.js';
 import { createLogger, isDebugEnabled } from '../ui/logger.js';
-import {
-  colorLevel,
-  createTheme,
-  identity,
-  isInteractive,
-} from '../ui/theme.js';
+import { colorLevel, identity, isInteractive, useAscii } from '../ui/theme.js';
 
 export async function runCli(
   argv: string[] = process.argv.slice(2),
@@ -41,15 +36,18 @@ export async function runCli(
         program.outputHelp();
         return;
       }
-      const level = colorLevel(process.stdout);
-      const theme = createTheme(level);
-      process.stdout.write(
-        `${renderBanner(process.stdout.columns || 80, level)}\n`,
-      );
-      process.stdout.write(
-        `${identity.tagline}\n${theme.accent(`v${metadata.version}`)}\n\n`,
-      );
+      let renderedColumns: number | undefined;
       while (true) {
+        const columns = process.stdout.columns || 80;
+        if (columns !== renderedColumns) {
+          process.stdout.write(
+            `${renderBanner(columns, colorLevel(process.stdout), {
+              version: metadata.version,
+              ascii: useAscii(),
+            })}\n\n`,
+          );
+          renderedColumns = columns;
+        }
         const choice = await chooseAction();
         if (choice === 'cancel') {
           logger.warning('Cancelled.');
