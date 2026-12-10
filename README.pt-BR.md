@@ -8,7 +8,7 @@ O Hazforge CLI é a fundação da interface de linha de comando do ecossistema H
 
 ## Status e escopo
 
-A versão `0.0.1` é uma fundação local em revisão, sem release oficial. Estão disponíveis apenas a interface inicial de terminal, ajuda e versão. Gerenciamento de skills, acesso ao registry, integrações com agentes, `anvil.json` e `anvil.lock` estão planejados e não foram implementados.
+A versão `0.0.2` implementa o Anvil Manifest sobre a fundação existente. A interface de terminal, ajuda, versão e inicialização do manifesto estão disponíveis localmente, sem release oficial publicada. Gerenciamento de skills, acesso ao registry, integrações com agentes e `anvil.lock` continuam planejados.
 
 ## Stack e requisitos
 
@@ -42,16 +42,16 @@ cd hazforge-cli
 npm ci
 npm run build
 npm run pack:release
-npm install -g ./hazforge-cli-0.0.1.tgz
+npm install -g ./artifacts/hazforge-cli-0.0.2.tgz
 hazforge --version
 ```
 
 O arquivo inclui o executável compilado. Sua instalação requer dependências de runtime, mas não exige compilador TypeScript ou tsdown. A instalação global altera seu prefixo npm; os testes automatizados utilizam um prefixo temporário.
 
-A distribuição suportada utiliza um pacote pré-compilado do GitHub Releases. Ainda não existe release oficial. Depois que o proprietário publicar `v0.0.1`, o comando previsto será:
+A distribuição suportada utiliza um pacote pré-compilado do GitHub Releases. Ainda não existe release oficial. Depois que o proprietário publicar `v0.0.2`, o comando previsto será:
 
 ```bash
-npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.1/hazforge-cli-0.0.1.tgz
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.2/hazforge-cli-0.0.2.tgz
 ```
 
 Até a publicação, utilize o pacote local descrito acima. Baixe o arquivo e seu `.sha256` para verificar a integridade antes de instalar; consulte o [guia de releases](docs/releases.pt-BR.md) para exemplos em Linux, macOS e PowerShell. Para desinstalar:
@@ -70,26 +70,71 @@ O workflow manual **Prepare release draft** valida uma tag existente `vX.Y.Z` co
 
 ## Comandos disponíveis
 
-| Execução             | Comportamento                                                                       |
-| -------------------- | ----------------------------------------------------------------------------------- |
-| `hazforge`           | Abre o menu inicial em terminal interativo; caso contrário, imprime ajuda e encerra |
-| `hazforge --help`    | Imprime as opções disponíveis                                                       |
-| `hazforge --version` | Imprime a versão do `package.json`                                                  |
-| `hazforge --debug`   | Executa a CLI com detalhes de diagnóstico em stderr                                 |
+| Execução                                   | Comportamento                                                                       |
+| ------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `hazforge`                                 | Abre o menu inicial em terminal interativo; caso contrário, imprime ajuda e encerra |
+| `hazforge --help`                          | Imprime as opções disponíveis                                                       |
+| `hazforge --version`                       | Imprime a versão do `package.json`                                                  |
+| `hazforge init`                            | Cria `anvil.json` interativamente no diretório atual                                |
+| `hazforge init -y` / `hazforge init --yes` | Cria o manifesto com defaults, sem prompts                                          |
+| `hazforge init --help`                     | Imprime a ajuda da inicialização                                                    |
+| `hazforge --debug`                         | Executa a CLI com detalhes de diagnóstico em stderr                                 |
 
-O menu em inglês oferece Help, About e Exit. Help e About retornam ao menu. Exit encerra com código 0; o cancelamento do prompt encerra com código 130. Argumentos inválidos e erros inesperados utilizam código diferente de zero e stderr, sem stack trace por padrão. `--debug` habilita mensagens de diagnóstico e stacks com as causas encadeadas de falhas inesperadas; as saídas de ajuda e versão permanecem iguais. Os detalhes podem incluir caminhos locais: revise-os antes de compartilhar. Mensagens normais utilizam stdout; avisos, erros e debug utilizam stderr.
+O menu em inglês oferece Initialize Anvil, Help, About e Exit. A inicialização bem-sucedida retorna ao menu. Help e About retornam ao menu. Exit encerra com código 0; o cancelamento do prompt encerra com código 130. Argumentos inválidos e erros inesperados utilizam código diferente de zero e stderr, sem stack trace por padrão. `--debug` habilita mensagens de diagnóstico e stacks com as causas encadeadas de falhas inesperadas; as saídas de ajuda e versão permanecem iguais. Os detalhes podem incluir caminhos locais: revise-os antes de compartilhar. Mensagens normais utilizam stdout; avisos, erros e debug utilizam stderr.
 
 O banner utiliza ANSI Shadow e a paleta da forja: primary `#FF4500`, secondary `#FF8C00`, accent `#FFB347`, dark `#141414`. Terminais estreitos exibem o nome compacto. A largura é consultada a cada renderização do banner; Clack gerencia o redimensionamento do prompt. As cores respeitam `NO_COLOR` e a capacidade do terminal. Sem stdin e stdout interativos, em CI ou com `TERM=dumb`, nenhum menu ou banner é exibido. Sequências de controle do cursor em prompts interativos são distintas de cores.
+
+## Anvil Manifest
+
+O `anvil.json` descreve um projeto Hazforge. A versão do schema, a versão do projeto, a versão da CLI e as versões individuais das skills são independentes.
+
+```bash
+# Execute no diretório do projeto:
+hazforge init
+# Use defaults em scripts ou CI:
+hazforge init --yes
+```
+
+```json
+{
+  "schemaVersion": 1,
+  "name": "my-project",
+  "version": "0.0.1",
+  "description": "",
+  "agents": [],
+  "skills": {}
+}
+```
+
+| Campo           | Contrato                                                                               |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `schemaVersion` | Inteiro obrigatório `1`; versões incompatíveis geram orientação                        |
+| `name`          | Letras minúsculas, números e hífens; início/fim alfanuméricos; obrigatório             |
+| `version`       | Versão SemVer exata do projeto; obrigatória; default `0.0.1`                           |
+| `description`   | String obrigatória, vazia por padrão                                                   |
+| `agents`        | Array obrigatório de strings, vazio por padrão; reservado para integrações futuras     |
+| `skills`        | Objeto obrigatório que associa IDs de skills a versões SemVer exatas, vazio por padrão |
+
+IDs de skills seguem o mesmo formato dos nomes de projetos; por exemplo, `"java-api-logging-standards": "0.1.0"`. Intervalos de versão são rejeitados. Pré-lançamentos e metadados de build válidos são aceitos. Campos desconhecidos, campos ausentes, tipos incorretos e JSON inválido são rejeitados pelo leitor/validador interno. Não existe comando público de validação.
+
+A inicialização interativa solicita nome, versão e descrição. O nome sugerido vem do diretório atual: acentos são removidos, letras são convertidas para minúsculas, sequências incompatíveis viram hífens e hífens das extremidades são retirados. Um nome inutilizável resulta em `my-project`. `--yes` aceita esses defaults sem interação. Sem stdin/stdout interativos, em CI ou com `TERM=dumb`, a inicialização exige `--yes`; caso contrário, falha com código 1. Cancelamento encerra com código 130 e não cria arquivos.
+
+A criação é restrita ao diretório atual e recusa qualquer entrada `anvil.json` existente, incluindo JSON inválido, diretórios e links simbólicos. Não existe `--force`. O JSON utiliza UTF-8, indentação de dois espaços e newline final. Um temporário completo e fechado é publicado por hard link exclusivo, protegendo contra criação concorrente e destinos parcialmente escritos. Filesystems sem suporte a hard links falham de forma segura. Temporários são removidos nas falhas tratadas; encerramento abrupto pode deixar um arquivo `.anvil-*.tmp`. Falhas de limpeza são reportadas, inclusive quando o manifesto já foi criado. Não há varredura automática de limpeza.
+
+A funcionalidade não faz requisições de rede, não descobre agentes e não instala skills. Lockfiles, resolução de dependências, intervalos de versão, acesso ao registry e migrações permanecem fora desta implementação.
 
 ## Arquitetura
 
 - `src/index.ts`: entrada do executável e tratamento final de erros.
 - `src/commands`: argumentos e orquestração da interação da CLI.
 - `src/ui`: identidade centralizada, banner, detecção de capacidades, prompts e logging por severidade.
-- `src/metadata.ts` e `src/schemas`: leitura e validação dos metadados do pacote.
+- `src/metadata.ts` e `src/schemas`: metadados do pacote e validação estrita do Anvil.
+- `src/domain`: contrato do manifesto, defaults e normalização do nome.
+- `src/application`: caso de uso de inicialização do manifesto.
+- `src/infrastructure/filesystem`: leitura e criação exclusiva do manifesto.
 - `tests/unit` e `tests/integration`: testes unitários focados e testes do executável compilado.
 
-Aplicação e domínio receberão as futuras regras de negócio; infraestrutura e adaptadores específicos receberão integrações externas. Não existem módulos de preenchimento nessas camadas. O domínio deve permanecer independente de bibliotecas de terminal. Não há telemetria, coleta de credenciais ou requisições de rede durante a execução.
+Aplicação e domínio contêm as regras do manifesto; infraestrutura contém a integração com o filesystem. Adaptadores de agentes serão adicionados somente quando uma funcionalidade autorizada exigir. Não existem módulos de preenchimento. O domínio deve permanecer independente de bibliotecas de terminal. Não há telemetria, coleta de credenciais ou requisições de rede durante a execução.
 
 ## Desenvolvimento
 
@@ -117,7 +162,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.1.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.2.tgz
 ```
 
 Os scripts de teste compilam primeiro para que a integração execute um artefato atualizado. Os testes cobrem saída, consistência de versão, argumentos inválidos, interatividade, cancelamento, política de cores e banners estreitos, sem serviços externos. A cobertura mede imports do código-fonte no processo de testes; os testes do compilado em subprocessos não contribuem para a cobertura do fonte.

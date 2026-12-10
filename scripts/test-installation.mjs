@@ -116,29 +116,34 @@ function verifyInstallation() {
   }
   const shimRunners = windows
     ? [
-        (args) =>
+        (args, cwd = temporary) =>
           // This command line is already quoted for CMD's /s /c parser.
           // Node's default argv escaping would add literal backslashes.
           // Arguments below are fixed smoke-test flags, never user input.
           run(
             'cmd.exe',
             ['/d', '/s', '/c', `""${executable}" ${args.join(' ')}"`],
-            temporary,
+            cwd,
             { windowsVerbatimArguments: true },
           ),
-        (args) =>
-          run('powershell.exe', [
-            '-NoProfile',
-            '-NonInteractive',
-            '-Command',
-            `& '${executable.replaceAll("'", "''")}' ${args.join(' ')}; exit $LASTEXITCODE`,
-          ]),
+        (args, cwd = temporary) =>
+          run(
+            'powershell.exe',
+            [
+              '-NoProfile',
+              '-NonInteractive',
+              '-Command',
+              `& '${executable.replaceAll("'", "''")}' ${args.join(' ')}; exit $LASTEXITCODE`,
+            ],
+            cwd,
+          ),
       ]
-    : [(args) => run(executable, args)];
+    : [(args, cwd = temporary) => run(executable, args, cwd)];
   const runners = [
     {
       name: 'Node.js installed artifact',
-      invoke: (args) => run(process.execPath, [entry, ...args]),
+      invoke: (args, cwd = temporary) =>
+        run(process.execPath, [entry, ...args], cwd),
     },
     ...shimRunners.map((invoke, index) => ({
       name: windows ? ['CMD shim', 'PowerShell shim'][index] : 'Unix shim',
@@ -158,6 +163,26 @@ function verifyInstallation() {
       if (args.includes('--debug')) assert.match(result.stderr, /Debug:/);
       else assert.equal(result.stderr, '');
     }
+    const initHelp = successful(invoke(['init', '--help']));
+    assert.match(initHelp.stdout, /-y, --yes/);
+    const projectDirectory = mkdtempSync(join(temporary, 'anvil project '));
+    const init = successful(invoke(['init', '--yes'], projectDirectory));
+    assert.match(init.stdout, /Success: anvil.json created successfully/);
+    assert.equal(init.stderr, '');
+    const manifestPath = join(projectDirectory, 'anvil.json');
+    const manifestBytes = readFileSync(manifestPath, 'utf8');
+    const manifest = JSON.parse(manifestBytes);
+    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.version, '0.0.1');
+    assert.equal(manifest.description, '');
+    assert.deepEqual(manifest.agents, []);
+    assert.deepEqual(manifest.skills, {});
+    assert.equal(manifestBytes, `${JSON.stringify(manifest, null, 2)}\n`);
+    const repeat = invoke(['init', '-y'], projectDirectory);
+    assert.equal(repeat.status, 1);
+    assert.equal(repeat.stdout, '');
+    assert.match(repeat.stderr, /already exists/);
+    assert.equal(readFileSync(manifestPath, 'utf8'), manifestBytes);
     const invalid = invoke(['--unknown']);
     assert.equal(invalid.status, 1);
     assert.equal(invalid.stdout, '');

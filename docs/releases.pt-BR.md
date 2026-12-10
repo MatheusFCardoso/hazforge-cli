@@ -1,6 +1,6 @@
 # Distribuição pré-compilada e procedimento de release
 
-A CLI possui versionamento independente do catálogo. A versão atual do pacote é `0.0.1`; este guia não implica uma release oficial. A publicação no NPM Registry não foi implementada. Nenhuma licença foi escolhida.
+A CLI possui versionamento independente do catálogo. A versão atual do pacote é `0.0.2`; este guia não implica uma release oficial. A publicação no NPM Registry não foi implementada. Nenhuma licença foi escolhida.
 
 ## Build e inspeção local
 
@@ -11,17 +11,17 @@ npm ci
 npm run build
 npm pack --dry-run
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.1.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.2.tgz
 ```
 
-O comando gera `artifacts/hazforge-cli-0.0.1.tgz` e seu `.tgz.sha256`. Ele não compila: um build ausente ou incompleto reprova a inspeção. Um diretório opcional pode ser informado com `npm run pack:release -- <diretório>`. O pacote contém `dist/index.js`, `package.json` e ambos os READMEs. As dependências de runtime permanecem externas e declaradas nos metadados. As declarações de dependências de desenvolvimento continuam nos metadados; seus pacotes não são distribuídos nem instalados pelo smoke test.
+O comando gera `artifacts/hazforge-cli-0.0.2.tgz` e seu `.tgz.sha256`. Ele não compila: um build ausente ou incompleto reprova a inspeção. Um diretório opcional pode ser informado com `npm run pack:release -- <diretório>`. O pacote contém `dist/index.js`, `package.json` e ambos os READMEs. As dependências de runtime permanecem externas e declaradas nos metadados. As declarações de dependências de desenvolvimento continuam nos metadados; seus pacotes não são distribuídos nem instalados pelo smoke test.
 
 O shebang e a versão vêm do build e dos metadados existentes. `private: true` é preservado. Nenhum hook de preparação, empacotamento ou instalação compila a aplicação. A instalação precisa acessar o registry npm para dependências de produção, mas não exige Git, compilador TypeScript ou tsdown. `dist/`, pacotes gerados e o diretório de artefatos são ignorados pelo Git.
 
 ## Release autorizada
 
 1. Conclua a revisão e obtenha autorização do proprietário para commits, pushes e tags. O commit revisado deve conter o workflow e os scripts da distribuição pré-compilada. Integre o workflow em `main` pelo processo autorizado; a execução manual exige sua presença na branch padrão.
-2. Com autorização separada, crie e envie uma tag de versão, como `v0.0.1`, apontando para o commit revisado. A versão do `package.json` precisa corresponder exatamente. Esta tarefa não cria nem move tags e não incrementa a versão.
+2. Com autorização separada, crie e envie uma tag de versão, como `v0.0.2`, apontando para o commit revisado. A versão do `package.json` precisa corresponder exatamente. Alterações de versão e criação ou movimentação de tags exigem autorização explícita do proprietário.
 3. No GitHub Actions, selecione **Prepare release draft**, escolha a branch `main` e informe a tag existente. Execuções de outras branches são ignoradas. O resolvedor fixa o commit da tag; toda a CI reutilizável utiliza esse commit.
 4. As verificações de qualidade executam em Ubuntu, macOS e Windows com Node.js 24. Um job separado compila e empacota a distribuição uma vez. Seis jobs de instalação baixam os mesmos bytes e checksum, utilizando Node.js 24 e 26 nos três sistemas. Eles instalam fora do checkout, em prefixos globais temporários, testam Node e shims (CMD e PowerShell no Windows) e desinstalam. Não executam `npm ci` nem build do checkout.
 5. Somente após o sucesso integral, o job final verifica novamente checksum, tag/versão e commit atual da tag remota, criando um rascunho com os dois arquivos. A permissão padrão é `contents: read`; apenas esse job recebe `contents: write`. Execuções da mesma tag são serializadas. Releases existentes, inclusive rascunhos, são rejeitadas; os assets nunca são sobrescritos.
@@ -37,22 +37,22 @@ Após a publicação, baixe os dois assets da mesma release confiável. No diret
 
 ```bash
 # Linux
-sha256sum --check hazforge-cli-0.0.1.tgz.sha256
+sha256sum --check hazforge-cli-0.0.2.tgz.sha256
 # macOS
-shasum -a 256 --check hazforge-cli-0.0.1.tgz.sha256
+shasum -a 256 --check hazforge-cli-0.0.2.tgz.sha256
 ```
 
 ```powershell
 # Windows PowerShell
-$expected = ((Get-Content ./hazforge-cli-0.0.1.tgz.sha256 -Raw) -split '\s+')[0]
-$actual = (Get-FileHash ./hazforge-cli-0.0.1.tgz -Algorithm SHA256).Hash.ToLowerInvariant()
+$expected = ((Get-Content ./hazforge-cli-0.0.2.tgz.sha256 -Raw) -split '\s+')[0]
+$actual = (Get-FileHash ./hazforge-cli-0.0.2.tgz -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($actual -ne $expected) { throw 'SHA-256 mismatch' }
 ```
 
 Somente após a verificação bem-sucedida:
 
 ```bash
-npm install -g ./hazforge-cli-0.0.1.tgz
+npm install -g ./hazforge-cli-0.0.2.tgz
 hazforge --version
 hazforge --help
 npm uninstall -g hazforge-cli

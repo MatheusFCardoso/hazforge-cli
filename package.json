@@ -1,6 +1,6 @@
 {
   "name": "hazforge-cli",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "A developer toolkit for managing AI agent skills.",
   "author": "Matheus Cardoso",
   "private": true,

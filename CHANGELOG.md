@@ -6,6 +6,11 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Anvil Manifest schema version 1 with strict validation, internal reading and independent project/skill versions.
+- Interactive `hazforge init`, automatic `-y`/`--yes` initialization and the shared Initialize Anvil menu action.
+- Exclusive manifest creation with complete-file publication, overwrite/race protection and cancellation handling.
+- Manifest unit/integration tests, installed-package initialization smoke checks and equivalent English/Portuguese documentation.
+
 - Prebuilt archive and SHA-256 generation, strict package inspection, and offline distribution validation tests.
 - Manual, version-checked GitHub Release draft workflow gated by shared-archive installation tests on Windows, macOS and Linux with Node.js 24 and 26.
 
@@ -23,6 +28,8 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Documented compiled archive installation as the preferred alternative to affected npm global Git preparation flows.
 
 ### Changed
+
+- Updated the CLI package version to `0.0.2` with explicit owner authorization; Anvil schema version `1` and default project version `0.0.1` remain independent.
 
 - Removed install-time `prepare` compilation; builds are explicit and direct Git installation is no longer supported.
 - Installation checks accept a prebuilt archive with checksum and verify isolated global installation and uninstallation.

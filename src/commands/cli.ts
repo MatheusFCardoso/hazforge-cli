@@ -1,4 +1,5 @@
 import { Command, CommanderError } from 'commander';
+import { runInit } from './init.js';
 import { readMetadata } from '../metadata.js';
 import { renderBanner } from '../ui/banner.js';
 import { chooseAction } from '../ui/prompts.js';
@@ -60,12 +61,25 @@ export async function runCli(
           return;
         }
         if (choice === 'help') program.outputHelp();
+        if (choice === 'init') {
+          exitCode = await runInit(false, logger);
+          if (exitCode !== 0) return;
+        }
         if (choice === 'about') {
           process.stdout.write(
             `${identity.name} v${metadata.version}\n${identity.tagline}\nFoundation: skill management is not available yet.\n`,
           );
         }
       }
+    });
+
+  program
+    .command('init')
+    .description('Create an anvil.json manifest in the current directory')
+    .option('-y, --yes', 'Use default project values without prompts')
+    .allowExcessArguments(false)
+    .action(async (options: { yes?: boolean }) => {
+      exitCode = await runInit(options.yes === true, logger);
     });
 
   try {
