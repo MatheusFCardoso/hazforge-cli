@@ -32,6 +32,9 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Fixed
 
+- Excluded Markdown documents from Prettier checks; documents remain tracked and other file types remain subject to formatting and lint.
+- Made the initialization unit test independent of the checkout directory name using an explicit project-directory fixture.
+
 - Corrected CMD argument escaping in Windows installation smoke tests for prefixes containing spaces; added independent installed-artifact execution and runner labels.
 - Added isolated package and Git installation smoke checks across the CI operating-system matrix, including Windows shell shims and explicit npm Git preparation limitation reporting.
 - Standardized application message severity and output streams; added opt-in `--debug` diagnostics with preserved error causes.

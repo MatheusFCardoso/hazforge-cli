@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { runInit } from '../../src/commands/init.js';
 import { initializeAnvil } from '../../src/application/initialize-anvil.js';
 import { assertAnvilAbsent } from '../../src/infrastructure/filesystem/anvil-repository.js';
@@ -41,6 +43,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe('init coordination', () => {
   it('initializes automatically without prompts and logs through the existing logger', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(join(tmpdir(), 'hazforge-cli'));
     vi.spyOn(theme, 'isInteractive').mockReturnValue(false);
     expect(await runInit(true, createLogger())).toBe(0);
     expect(promptAnvilProject).not.toHaveBeenCalled();

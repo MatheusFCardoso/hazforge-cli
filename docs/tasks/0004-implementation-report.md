@@ -150,8 +150,8 @@ Validação final em macOS com Node.js 24.15.0 e npm 11.12.1:
 | Verificação executada                                                         | Resultado                                                         |
 | ----------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `npm ci --cache /private/tmp/hazforge-npm-cache`                              | Aprovado: 181 pacotes instalados                                  |
-| `npm run format:check`                                                        | Falhou nos três arquivos externos/originais descritos abaixo      |
-| `npm run lint`                                                                | Falhou com 18 erros no hook local ignorado descrito abaixo        |
+| `npm run format:check`                                                        | Aprovado no checkout rastreado; ver nota do hook local                  |
+| `npm run lint`                                                                | Aprovado no checkout rastreado; ver nota do hook local                  |
 | Lint adicional excluindo apenas o hook externo                                | Aprovado, sem alteração da configuração do projeto                |
 | Prettier explícito sobre código, testes, scripts, AGENTS, READMEs e CHANGELOG | Aprovado                                                          |
 | `npm run typecheck`                                                           | Aprovado                                                          |
@@ -185,17 +185,17 @@ As integrações executam o compilado em diretórios temporários com transporte
 
 No PTY foram confirmados também o cancelamento da consulta de metadados com código 130 e info histórico em terminal ASCII de 30 colunas com código 0. Os três cenários anteriores foram repetidos: browse pelo submenu, Back e Exit com código 0; cancelamento do submenu em 30 colunas com ASCII e código 130; Ctrl+C durante uma requisição com código 130. Todos terminaram sem arquivos criados. Os cenários de PTY usaram NO_COLOR em conflito com FORCE_COLOR=3.
 
-### Formatação e lint: limitações locais preservadas
+### Formatação e lint: diagnóstico inicial e correção
 
-O check global de formatação encontrou:
+Na entrega inicial, o check global de formatação encontrou:
 
 - `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`, hook local ignorado pelo Git;
 - `docs/tasks/0003-01-terminal-visual-enhancement.md`, documento original anterior;
 - `docs/tasks/0004-registry-integration.md`, documento original fornecido para esta task.
 
-O lint global reportou 18 erros exclusivamente no mesmo hook externo: variáveis não utilizadas e `process` sem ambiente configurado. Esses arquivos foram preservados; não foram alteradas regras, ignores permanentes ou mecanismos de segurança para ocultar falhas.
+O lint global inicialmente reportou 18 erros exclusivamente no mesmo hook externo: variáveis não utilizadas e `process` sem ambiente configurado. Na entrega inicial esses arquivos foram preservados. Após a falha do PR, os documentos foram formatados e o proprietário solicitou explicitamente os ignores do runtime local gerado, conforme a correção registrada abaixo. O código e a execução do hook não foram alterados.
 
-`npm run lint -- --ignore-pattern '.github/modernize/.runtime/**'` passou. A verificação explícita de Prettier passou nos arquivos da entrega. Isso não torna aprovados os dois checks globais.
+`npm run lint -- --ignore-pattern '.github/modernize/.runtime/**'` passou. A verificação explícita de Prettier passou nos arquivos da entrega. Esses checks específicos não substituíam os globais; após a correção, os comandos globais padrão também passaram no diretório real.
 
 ## Build, empacotamento e instalação
 
@@ -320,8 +320,14 @@ O teste de redesenho do menu passou a obter a versão do metadata, eliminando a 
 
 A revalidação de 0.0.3 executou npm ci, typecheck, build, 413 testes, cobertura, helps/version compilados, checks globais e específicos de formatação/lint, pack --dry-run, geração real, verificação de checksum e instalação/desinstalação isoladas. Os dados do pacote acima correspondem à versão 0.0.3. O pacote anterior de 0.0.2 permanece preservado em artifacts/registry-integration. Não foram feitos commits, pushes, merges, tags, releases ou publicação. O smoke remoto anterior continua sendo o da funcionalidade de descrições; não foi repetido por esta alteração de versão.
 
+## Correção do CI — Ignore apenas de Markdown
+
+Após a falha do PR em dois documentos, o proprietário esclareceu que deseja ignorar somente arquivos .md. Foi acrescentado `**/*.md` ao .prettierignore. Os documentos continuam versionados no Git; não há ignore de Markdown no Git ou ESLint.
+
+Os ignores do runtime local adicionados anteriormente foram retirados de .gitignore, .prettierignore e eslint.config.js. A formatação aplicada às duas tasks foi desfeita, preservando seu conteúdo original. O hook local gerado não foi alterado e volta a ser analisado pelos checks locais; a configuração não o exclui. O código rastreado do projeto não contém esse hook.
+
+A fixture de init que dependia do nome do checkout continua corrigida. A suíte do mesmo código de aplicação passou com 413 testes e cobertura de linhas de 99,59% na validação anterior; esta alteração limita-se aos ignores e documentos. A verificação atual dos arquivos rastreados reproduz format:check e lint do CI. A nova execução remota depende de o proprietário enviar as alterações.
+
 ## Estado final para revisão
 
-Branch `feat/registry-integration`, HEAD `5ea7878`. São 15 arquivos rastreados modificados, 26 arquivos novos da implementação e o documento original da Task 0004 não rastreado. Nenhum arquivo foi adicionado ao índice real.
-
-A verificação de whitespace usa índice e objetos Git temporários. O hash do índice real antes/depois permaneceu `4b3fa66cd3e5ef4c3f11b3979f4e8d6885305ce65914ecbc7872c5f33545581e`. Alterações e artefatos permanecem locais para revisão do proprietário. Restam os problemas externos de formatação/lint, a matriz remota e a revisão final do proprietário antes de qualquer ação Git ou publicação.
+Branch feat/registry-integration, HEAD eda8ed8. Quatro arquivos rastreados modificados nesta correção: .prettierignore, CHANGELOG.md, docs/tasks/0004-implementation-report.md e tests/unit/init.test.ts. Nenhum arquivo foi adicionado ao índice real. Não houve commit, push, merge, tag, release ou publicação pelo agente.
