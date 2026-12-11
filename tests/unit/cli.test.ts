@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readMetadata } from '../../src/metadata.js';
 import { runInit } from '../../src/commands/init.js';
 import { runCli } from '../../src/commands/cli.js';
 import { chooseAction } from '../../src/ui/prompts.js';
@@ -36,7 +37,7 @@ describe('CLI orchestration', () => {
     expect(stdout).toContain('Forge your development workflow.');
     expect(stdout).toContain('Usage: hazforge');
     expect(stdout).toContain('skill management is not available yet');
-    expect(stdout).toContain('Goodbye.');
+    expect(stdout).toContain('The forge rests. Your next legend awaits.');
     expect(chooseAction).toHaveBeenCalledTimes(3);
     expect(stderr).toBe('');
   });
@@ -74,7 +75,7 @@ describe('CLI orchestration', () => {
         .mockResolvedValueOnce('help')
         .mockResolvedValueOnce('exit');
       expect(await runCli([])).toBe(0);
-      expect(stdout.match(/v0\.0\.2/g)).toHaveLength(2);
+      expect(stdout.split(`v${readMetadata().version}`)).toHaveLength(3);
       expect(stdout).toContain('╔');
       expect(stdout).toContain('Hazforge\nForge your development\nworkflow.');
     } finally {

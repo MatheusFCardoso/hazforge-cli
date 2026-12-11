@@ -1,5 +1,18 @@
 import { Command, CommanderError } from 'commander';
 import { runInit } from './init.js';
+import { runSearch } from './search.js';
+import { runInfo } from './info.js';
+import { runSkillsMenu } from './skills-menu.js';
+import {
+  createRegistrySession,
+  fetchRegistry,
+} from '../infrastructure/registry/registry-client.js';
+import { withRegistryRequest } from '../ui/registry-request.js';
+import { forgeFarewell, skillMetadataMessages } from '../ui/forge-messages.js';
+import {
+  createSkillDescriptionSession,
+  fetchSkillDescription,
+} from '../infrastructure/registry/skill-description-client.js';
 import { readMetadata } from '../metadata.js';
 import { renderBanner } from '../ui/banner.js';
 import { chooseAction } from '../ui/prompts.js';
@@ -11,6 +24,27 @@ export async function runCli(
 ): Promise<number> {
   const metadata = readMetadata();
   const logger = createLogger(isDebugEnabled(argv));
+  const registry = createRegistrySession((signal) => {
+    logger.debug('Retrieving the official registry.');
+    return withRegistryRequest(
+      (requestSignal) => fetchRegistry({ signal: requestSignal }),
+      signal,
+    );
+  });
+  const skillInfoSource = {
+    ...registry,
+    ...createSkillDescriptionSession((release, signal) => {
+      logger.debug(
+        'Retrieving metadata from the selected immutable skill release.',
+      );
+      return withRegistryRequest(
+        (requestSignal) =>
+          fetchSkillDescription(release, { signal: requestSignal }),
+        signal,
+        skillMetadataMessages,
+      );
+    }),
+  };
   let exitCode = 0;
   const program = new Command()
     .name('hazforge')
@@ -55,10 +89,14 @@ export async function runCli(
           return;
         }
         if (choice === 'exit') {
-          logger.success('Goodbye.');
+          logger.success(forgeFarewell);
           return;
         }
         if (choice === 'help') program.outputHelp();
+        if (choice === 'skills') {
+          exitCode = await runSkillsMenu(skillInfoSource, logger);
+          if (exitCode !== 0) return;
+        }
         if (choice === 'init') {
           exitCode = await runInit(false, logger);
           if (exitCode !== 0) return;
@@ -69,6 +107,22 @@ export async function runCli(
           );
         }
       }
+    });
+
+  program
+    .command('search [term]')
+    .description('List or search skills in the official registry')
+    .allowExcessArguments(false)
+    .action(async (term: string | undefined) => {
+      exitCode = await runSearch(term ?? '', registry, logger);
+    });
+
+  program
+    .command('info <skill[@version]>')
+    .description('Inspect a skill and its exact published versions')
+    .allowExcessArguments(false)
+    .action(async (reference: string) => {
+      exitCode = await runInfo(reference, skillInfoSource, logger);
     });
 
   program

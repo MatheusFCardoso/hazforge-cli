@@ -27,7 +27,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.2.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.3.tgz
 git diff --check
 git status --short
 ```

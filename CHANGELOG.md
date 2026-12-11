@@ -6,6 +6,13 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Version-specific skill descriptions from immutable SKILL.md YAML frontmatter in `info` and the Skills menu, with bounded retrieval, in-memory reuse, safe wrapping and nonfatal metadata warnings; adds the `yaml` runtime parser.
+
+- Read-only official registry v1 discovery through `hazforge search [term]` and `hazforge info <skill[@version]>`, with immutable release references and exact historical version selection.
+- Strict registry validation, duplicate JSON key detection, safe root paths, stable numeric version ordering, bounded cancellable HTTP retrieval and in-memory session reuse.
+- Interactive Skills submenu, contextual Rune messages, loading lifecycle and terminal-safe diagnostics using the existing visual identity and logger.
+- Deterministic registry unit/compiled integration tests, installed-package command help checks and equivalent English/Portuguese documentation.
+
 - Bronze-framed The Edge startup banner, decorative runes, responsive layouts and explicit `HAZFORGE_ASCII=1` banner fallback.
 - Forge-inspired initialization heading and interactive success phrases, selected only after successful manifest persistence.
 
@@ -31,6 +38,10 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Documented compiled archive installation as the preferred alternative to affected npm global Git preparation flows.
 
 ### Changed
+
+- Updated the CLI package version to `0.0.3` with explicit owner approval for Registry Integration; registry/Anvil schema versions and project/skill versions remain independent.
+
+- Interactive exit now displays the centralized forge farewell: “The forge rests. Your next legend awaits.”
 
 - Made The Edge the default FIGlet font, retaining ANSI Shadow as an internal alternative.
 - Initialization now confirms `anvil.json successfully forged.`; CI and non-interactive output omit decorative phrases.

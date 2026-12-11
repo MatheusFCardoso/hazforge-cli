@@ -8,6 +8,6 @@ Do not post exploits, credentials, personal data, or sensitive reproduction deta
 
 ## Current status
 
-Version 0.0.2 includes Anvil Manifest support, with no official release or supported-version policy yet. The CLI does not collect telemetry, personal information, or credentials and makes no runtime network requests. Dependency installation uses the NPM registry; tests run without external services.
+Version 0.0.3 includes Anvil Manifest support and read-only official registry discovery, with no official release or supported-version policy yet. The CLI does not collect telemetry, personal information, or credentials. Registry discovery uses HTTPS to read the official catalog and selected immutable SKILL.md metadata, with timeouts, response size limits and validation. Dependency installation uses the NPM registry; automated tests use fixtures without external services.
 
 Keep dependency changes explicit and reviewed. Report unresolved critical vulnerabilities and deprecated or unmaintained packages before introducing them. Never execute shell commands derived from unsanitized user input or access files beyond the task's needs.

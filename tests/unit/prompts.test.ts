@@ -25,6 +25,7 @@ describe('initial menu', () => {
           output: process.stdout,
           options: [
             { value: 'init', label: 'Initialize Anvil' },
+            { value: 'skills', label: 'Skills' },
             { value: 'help', label: 'Help' },
             { value: 'about', label: 'About' },
             { value: 'exit', label: 'Exit' },

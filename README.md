@@ -8,13 +8,13 @@ Hazforge CLI is the command-line foundation of the Hazforge ecosystem, a develop
 
 ## Status and scope
 
-Version `0.0.2` implements the Anvil Manifest on the existing foundation. The terminal interface, help, version and manifest initialization are available locally, with no official release published. Skill management, registry access, agent integrations and `anvil.lock` remain planned.
+The local implementation includes the Anvil Manifest and read-only official registry discovery. The package version is `0.0.3`, updated with explicit owner approval for Registry Integration. Skill installation, updates, removal, agent integrations and `anvil.lock` remain planned. No official release of this implementation has been published.
 
 ## Stack and requirements
 
 - Node.js 24 LTS and NPM. Use an updated Node.js 24 installation: the build tooling requires at least 24.11.0. Development was validated with Node.js 24.15.0 and NPM 11.12.1.
 - TypeScript strict mode and ESM; tsdown for production builds and tsx for development.
-- Commander, Clack, Chalk, Figlet, gradient-string, and Zod.
+- Commander, Clack, Chalk, Figlet, gradient-string, Zod, and YAML parsing with `yaml`.
 - Vitest with V8 coverage, ESLint with typescript-eslint, Prettier, EditorConfig, and GitHub Actions.
 
 The owner authorized tsdown in place of tsup because [tsup is no longer actively maintained](https://github.com/egoist/tsup#readme). Exact dependency versions are recorded in `package.json` and `package-lock.json`.
@@ -42,16 +42,16 @@ cd hazforge-cli
 npm ci
 npm run build
 npm run pack:release
-npm install -g ./artifacts/hazforge-cli-0.0.2.tgz
+npm install -g ./artifacts/hazforge-cli-0.0.3.tgz
 hazforge --version
 ```
 
 The archive includes the compiled executable. Installing it requires runtime dependencies, but no TypeScript compiler or tsdown. Global installation changes your npm prefix; automated checks use a temporary prefix instead.
 
-The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.2`, the intended installation command is:
+The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.3`, the intended installation command is:
 
 ```bash
-npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.2/hazforge-cli-0.0.2.tgz
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.3/hazforge-cli-0.0.3.tgz
 ```
 
 Until publication, use the local archive workflow above. Download the archive and its `.sha256` sidecar to verify integrity before installation; see the [release guide](docs/releases.md) for Linux, macOS and PowerShell examples. To uninstall:
@@ -70,17 +70,20 @@ The manually dispatched **Prepare release draft** workflow validates an existing
 
 ## Available commands
 
-| Invocation                                 | Behavior                                                                           |
-| ------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `hazforge`                                 | Opens the initial menu in an interactive terminal; otherwise prints help and exits |
-| `hazforge --help`                          | Prints available options                                                           |
-| `hazforge --version`                       | Prints the version from `package.json`                                             |
-| `hazforge init`                            | Interactively creates `anvil.json` in the current directory                        |
-| `hazforge init -y` / `hazforge init --yes` | Creates the manifest with defaults, without prompts                                |
-| `hazforge init --help`                     | Prints initialization usage                                                        |
-| `hazforge --debug`                         | Runs the CLI with diagnostic details on stderr                                     |
+| Invocation                                        | Behavior                                                                           |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `hazforge`                                        | Opens the initial menu in an interactive terminal; otherwise prints help and exits |
+| `hazforge --help`                                 | Prints available options                                                           |
+| `hazforge --version`                              | Prints the version from `package.json`                                             |
+| `hazforge init`                                   | Interactively creates `anvil.json` in the current directory                        |
+| `hazforge init -y` / `hazforge init --yes`        | Creates the manifest with defaults, without prompts                                |
+| `hazforge init --help`                            | Prints initialization usage                                                        |
+| `hazforge search [term]`                          | Lists skills or filters identifiers by a case-insensitive partial match            |
+| `hazforge info <skill[@version]>`                 | Inspects the latest or an exact stable published version                           |
+| `hazforge search --help` / `hazforge info --help` | Prints registry command usage                                                      |
+| `hazforge --debug`                                | Runs the CLI with diagnostic details on stderr                                     |
 
-The English menu provides Initialize Anvil, Help, About, and Exit. Successful initialization returns to the menu. Help and About return to the menu. Exit completes with code 0; prompt cancellation completes with code 130. Invalid arguments and unexpected errors use a nonzero code and stderr, without a stack trace by default. `--debug` enables diagnostic messages and stacks with nested error causes for unexpected failures; help and version output remain unchanged. Debug details may include local paths, so review them before sharing. Normal messages use stdout; warnings, errors and debug messages use stderr.
+The English menu provides Initialize Anvil, Skills, Help, About, and Exit. Successful initialization returns to the menu. Help and About return to the menu. Exit displays `The forge rests. Your next legend awaits.` and completes with code 0; prompt cancellation completes with code 130. Invalid arguments and unexpected errors use a nonzero code and stderr, without a stack trace by default. `--debug` enables diagnostic messages and stacks with nested error causes for unexpected failures; help and version output remain unchanged. Debug details may include local paths, so review them before sharing. Normal messages use stdout; warnings, errors and debug messages use stderr.
 
 ### Forge terminal identity
 
@@ -126,7 +129,7 @@ Monochrome startup preview:
 ║        ▀                                              ║
 ║                                                       ║
 ║           Forge your development workflow.            ║
-║                        v0.0.2                         ║
+║                        v0.0.3                         ║
 ╚═══════════════════════════════════════════════════════╝
 ```
 
@@ -169,18 +172,56 @@ Creation is restricted to the current directory and refuses every existing `anvi
 
 This feature makes no network requests, discovers no agents and installs no skills. Lockfiles, dependency resolution, version ranges, registry access and migrations remain outside this implementation.
 
+## Official Skills Registry
+
+```bash
+hazforge search
+hazforge search java
+hazforge search logging
+hazforge info java-api-logging-standards
+hazforge info java-api-logging-standards@0.1.0
+```
+
+Discovery does not require a project or `anvil.json`. It never changes the manifest or writes cache files. `search` lists identifiers and latest versions, sorted by identifier. A search without matches succeeds with code 0. `info` shows the identifier, description, latest and selected versions, available versions in descending numeric order, full commit SHA and version-specific repository path. Exact versions never fall back to the latest.
+
+The public endpoint is [the official registry JSON](https://raw.githubusercontent.com/MatheusFCardoso/hazforge-skills/main/registry.json). An HTTPS connection to `raw.githubusercontent.com` is required. Requests use native Node.js fetch, a 10-second timeout covering headers and body, a 1 MiB response limit and no automatic retries. Unexpected redirects are rejected. The first successful validated response is reused in memory until the process exits; restart the CLI to refresh it. Failed requests are not cached, and another menu operation can retry. No custom endpoint, authentication, persistent cache or offline synchronization is available.
+
+Registry schema v1 is separate from the Anvil schema. It strictly accepts `schemaVersion` and `skills`; each skill contains `id`, `path`, `latest` and a nonempty `versions` map whose entries contain `commit` and `path`. Unknown fields and duplicate JSON keys are rejected, with a JSON nesting limit of 64. IDs are unique lowercase alphanumeric slugs with single hyphen separators. Current paths equal IDs; historical paths can differ. All paths refer to root directories. Releases use stable `X.Y.Z` versions only, without prerelease/build suffixes or leading zeroes. `latest` must be the highest listed version. Commits contain 40 lowercase hexadecimal characters. The registry itself contains no descriptions, authors or tags. Only `info` retrieves the published description from the YAML frontmatter of `SKILL.md` at the selected immutable commit and historical path.
+
+The catalog's validator checks Git objects, ancestry, skill files and immutable release history. The CLI validates the received contract and displays its references; it does not independently verify Git history. It reads `SKILL.md` as text for the description and never downloads or installs skill packages.
+
+Description lookup adds one HTTPS request on the first inspection of a release. Each request retains the 10-second timeout, 1 MiB response limit, TLS validation, redirect rejection and cancellation; registry and metadata requests each have their own timeout. Successful descriptions are cached only in memory by commit and historical path; failures can be retried. YAML frontmatter is limited to 16 KiB and descriptions to 8,192 characters. Duplicate keys, aliases, unsupported tags and invalid/empty descriptions are rejected. The `yaml` runtime dependency handles quoted, folded and literal YAML values; Zod validates the description. No Markdown is rendered or executed. Description text is sanitized and wrapped for the terminal. If metadata is unavailable, the command displays `Description: Unavailable`, emits a warning on stderr and returns the registry information with code 0. `--debug` includes the cause. User cancellation still returns 130 and produces no partial info output. Search never fetches skill files.
+
+In the main menu, **Skills** offers **Browse available skills**, **Search skills**, **View skill information** and **Back**. Back returns to the main menu. Operational errors keep the submenu available for another choice. Cancellation exits with code 130, including during HTTP requests. Interactive requests show a static Clack loading indicator and contextual Rune messages. Static mode avoids the installed Clack version’s animated input blocker exiting with code 0 on Ctrl+C; cancellation remains controlled by Hazforge with code 130. Technical commands and labels retain the term Skills; Runes are presentation vocabulary only. Other thematic equivalents are Agents / Master Smiths, Manifest / Anvil, Project / Forge and Developer / Master of the Forge. Existing typography, borders, runes, palette, responsive layout, ASCII fallback and color policy remain unchanged.
+
+CI and redirected output contain technical results without prompts or decoration. Network/DNS failures, timeout, HTTP 403/404/429/5xx, oversized responses, invalid JSON/schema, unknown skills and unavailable versions produce actionable errors on stderr and a nonzero exit code. `--debug` retains diagnostic causes; ordinary execution omits stacks. Terminal control sequences are removed from interpolated user input and diagnostics. Normal results use stdout.
+
+Example technical output (versions depend on the current catalog):
+
+```text
+Skills
+
+  java-api-logging-standards    v0.1.0
+
+1 skill found.
+```
+
+Installation, updates, removal, version ranges, agent configuration and lockfiles remain outside this integration.
+
 ## Architecture
 
 - `src/index.ts`: executable entrypoint and final error boundary.
 - `src/commands`: argument handling and CLI interaction orchestration.
 - `src/ui`: centralized identity, banner, capability detection, prompts, and severity-based logging.
 - `src/metadata.ts` and `src/schemas`: package metadata and strict Anvil validation.
-- `src/domain`: manifest contract, defaults and project-name normalization.
-- `src/application`: manifest initialization use case.
+- `src/domain`: manifest and registry contracts, stable registry version comparison and identifiable registry errors.
+- `src/application`: manifest initialization and shared registry discovery use cases.
 - `src/infrastructure/filesystem`: manifest reading and exclusive creation.
+- `src/infrastructure/registry`: centralized HTTP configuration, bounded retrieval and session reuse.
+- `src/schemas/registry-*`: strict registry validation and duplicate-key detection.
 - `tests/unit` and `tests/integration`: focused unit tests and compiled executable tests.
 
-Application and domain own manifest rules; infrastructure owns filesystem integration. Agent adapters will be added only when required by an authorized feature. There are no placeholder modules. Domain code must remain independent of terminal libraries. No telemetry, credential collection, or runtime network requests are introduced.
+Application and domain own manifest and discovery rules; infrastructure owns filesystem and HTTP integrations. Agent adapters will be added only when required by an authorized feature. There are no placeholder modules. Domain code must remain independent of terminal libraries. No telemetry or credential collection is introduced. Only registry discovery performs runtime network requests.
 
 ## Development
 
@@ -208,7 +249,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.2.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.3.tgz
 ```
 
 Test scripts build first so integration tests execute a current artifact. Tests cover output, version consistency, invalid arguments, interactivity, cancellation, color policy, and narrow banners without external network services. Coverage measures source imports in the test process; compiled subprocess tests do not contribute source coverage.

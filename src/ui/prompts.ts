@@ -5,7 +5,7 @@ import {
   semanticVersionSchema,
 } from '../schemas/anvil-schema.js';
 
-async function withPromptColors<T>(run: () => Promise<T>): Promise<T> {
+export async function withPromptColors<T>(run: () => Promise<T>): Promise<T> {
   const previousForceColor = process.env.FORCE_COLOR;
   const disableColor = colorLevel(process.stdout) === 0;
   // Native prompt styling otherwise lets FORCE_COLOR override NO_COLOR.
@@ -24,12 +24,13 @@ export async function chooseAction() {
   return withPromptColors(async () => {
     // Some prompt styles are initialized at import time.
     const { isCancel, select } = await import('@clack/prompts');
-    const result = await select<'init' | 'help' | 'about' | 'exit'>({
+    const result = await select<'init' | 'skills' | 'help' | 'about' | 'exit'>({
       message: 'Choose an action',
       input: process.stdin,
       output: process.stdout,
       options: [
         { value: 'init', label: 'Initialize Anvil' },
+        { value: 'skills', label: 'Skills' },
         { value: 'help', label: 'Help' },
         { value: 'about', label: 'About' },
         { value: 'exit', label: 'Exit' },

@@ -1,4 +1,5 @@
 import { colorLevel, createTheme } from './theme.js';
+import { terminalText } from './terminal-text.js';
 
 export function isDebugEnabled(argv: string[]): boolean {
   const end = argv.indexOf('--');
@@ -13,7 +14,7 @@ export function createLogger(debug = false) {
   ): void {
     const theme = createTheme(colorLevel(stream));
     const style = label === 'Error' ? theme.title : theme.accent;
-    stream.write(`${style(`${label}:`)} ${message}\n`);
+    stream.write(`${style(`${label}:`)} ${terminalText(message)}\n`);
   }
 
   return {
@@ -28,7 +29,8 @@ export function createLogger(debug = false) {
       let current = error;
       while (current instanceof Error && !seen.has(current)) {
         seen.add(current);
-        process.stderr.write(`${current.stack ?? current.message}\n`);
+        for (const line of (current.stack ?? current.message).split('\n'))
+          process.stderr.write(`${terminalText(line)}\n`);
         current = current.cause;
       }
     },

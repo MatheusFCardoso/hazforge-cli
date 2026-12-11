@@ -165,6 +165,11 @@ function verifyInstallation() {
     }
     const initHelp = successful(invoke(['init', '--help']));
     assert.match(initHelp.stdout, /-y, --yes/);
+    for (const command of ['search', 'info']) {
+      const help = successful(invoke([command, '--help']));
+      assert.match(help.stdout, new RegExp(`Usage: hazforge ${command}`));
+      assert.equal(help.stderr, '');
+    }
     const projectDirectory = mkdtempSync(join(temporary, 'anvil project '));
     const init = successful(invoke(['init', '--yes'], projectDirectory));
     assert.match(init.stdout, /^Success: anvil.json successfully forged\.\n$/);
