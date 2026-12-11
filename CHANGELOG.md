@@ -6,6 +6,21 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Version-specific skill descriptions from immutable SKILL.md YAML frontmatter in `info` and the Skills menu, with bounded retrieval, in-memory reuse, safe wrapping and nonfatal metadata warnings; adds the `yaml` runtime parser.
+
+- Read-only official registry v1 discovery through `hazforge search [term]` and `hazforge info <skill[@version]>`, with immutable release references and exact historical version selection.
+- Strict registry validation, duplicate JSON key detection, safe root paths, stable numeric version ordering, bounded cancellable HTTP retrieval and in-memory session reuse.
+- Interactive Skills submenu, contextual Rune messages, loading lifecycle and terminal-safe diagnostics using the existing visual identity and logger.
+- Deterministic registry unit/compiled integration tests, installed-package command help checks and equivalent English/Portuguese documentation.
+
+- Bronze-framed The Edge startup banner, decorative runes, responsive layouts and explicit `HAZFORGE_ASCII=1` banner fallback.
+- Forge-inspired initialization heading and interactive success phrases, selected only after successful manifest persistence.
+
+- Anvil Manifest schema version 1 with strict validation, internal reading and independent project/skill versions.
+- Interactive `hazforge init`, automatic `-y`/`--yes` initialization and the shared Initialize Anvil menu action.
+- Exclusive manifest creation with complete-file publication, overwrite/race protection and cancellation handling.
+- Manifest unit/integration tests, installed-package initialization smoke checks and equivalent English/Portuguese documentation.
+
 - Prebuilt archive and SHA-256 generation, strict package inspection, and offline distribution validation tests.
 - Manual, version-checked GitHub Release draft workflow gated by shared-archive installation tests on Windows, macOS and Linux with Node.js 24 and 26.
 
@@ -17,12 +32,26 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Fixed
 
+- Use a file URL for the registry test preload so Node's ESM loader works on Windows as well as macOS and Linux.
+
+- Excluded Markdown documents from Prettier checks; documents remain tracked and other file types remain subject to formatting and lint.
+- Made the initialization unit test independent of the checkout directory name using an explicit project-directory fixture.
+
 - Corrected CMD argument escaping in Windows installation smoke tests for prefixes containing spaces; added independent installed-artifact execution and runner labels.
 - Added isolated package and Git installation smoke checks across the CI operating-system matrix, including Windows shell shims and explicit npm Git preparation limitation reporting.
 - Standardized application message severity and output streams; added opt-in `--debug` diagnostics with preserved error causes.
 - Documented compiled archive installation as the preferred alternative to affected npm global Git preparation flows.
 
 ### Changed
+
+- Updated the CLI package version to `0.0.3` with explicit owner approval for Registry Integration; registry/Anvil schema versions and project/skill versions remain independent.
+
+- Interactive exit now displays the centralized forge farewell: “The forge rests. Your next legend awaits.”
+
+- Made The Edge the default FIGlet font, retaining ANSI Shadow as an internal alternative.
+- Initialization now confirms `anvil.json successfully forged.`; CI and non-interactive output omit decorative phrases.
+
+- Updated the CLI package version to `0.0.2` with explicit owner authorization; Anvil schema version `1` and default project version `0.0.1` remain independent.
 
 - Removed install-time `prepare` compilation; builds are explicit and direct Git installation is no longer supported.
 - Installation checks accept a prebuilt archive with checksum and verify isolated global installation and uninstallation.

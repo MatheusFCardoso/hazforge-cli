@@ -46,7 +46,8 @@ describe('compiled executable', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('--help');
     expect(result.stdout).toContain('--version');
-    expect(result.stdout).not.toMatch(/\b(init|install|update|remove)\b/);
+    expect(result.stdout).toMatch(/\binit\b/);
+    expect(result.stdout).not.toMatch(/\b(install|update|remove)\b/);
     expect(result.stderr).toBe('');
   });
 
@@ -87,7 +88,7 @@ describe('compiled executable', () => {
     expect(result.stderr).not.toContain('Debug:');
   });
 
-  it.each([['--unknown'], ['init'], ['unexpected', 'extra']])(
+  it.each([['--unknown'], ['unknown'], ['unexpected', 'extra']])(
     'rejects invalid arguments %j',
     (...args) => {
       const result = run(args);

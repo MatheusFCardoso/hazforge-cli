@@ -2,7 +2,7 @@
 
 ## Workflow
 
-Use an updated Node.js 24 LTS installation (24.11.0 or later for build tooling) and NPM. Inspect the current branch, status, and task before changing files. Preserve existing work and use the branch required by the task; foundation work uses `feat/cli-foundation`.
+Use an updated Node.js 24 LTS installation (24.11.0 or later for build tooling) and NPM. Inspect the current branch, status, and task before changing files. Preserve existing work and use the branch required by the task.
 
 ```bash
 npm ci
@@ -11,7 +11,7 @@ npm run dev -- --help
 
 Keep changes limited to the assigned task. Use kebab-case filenames, camelCase functions and variables, PascalCase types, ESM imports with `.js` extensions, and strict TypeScript. Avoid `any`, circular dependencies, speculative services, and empty modules.
 
-Commands own CLI input and output. UI identity belongs in `src/ui`. Future business rules belong in application/domain; external integrations belong in infrastructure/adapters. Never introduce terminal dependencies into the domain.
+Commands own CLI input and output. UI identity belongs in `src/ui`. Business rules belong in application/domain; external integrations belong in infrastructure/adapters. Never introduce terminal dependencies into the domain.
 
 ## Required checks
 
@@ -27,7 +27,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.1.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.3.tgz
 git diff --check
 git status --short
 ```

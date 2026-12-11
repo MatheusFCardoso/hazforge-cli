@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "skills": [
+    {
+      "id": "java-api-logging-standards",
+      "path": "java-api-logging-standards",
+      "latest": "0.10.0",
+      "versions": {
+        "0.1.0": {
+          "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": "old-logging-skill"
+        },
+        "0.9.0": {
+          "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "path": "java-api-logging-standards"
+        },
+        "0.10.0": {
+          "commit": "cccccccccccccccccccccccccccccccccccccccc",
+          "path": "java-api-logging-standards"
+        }
+      }
+    },
+    {
+      "id": "another-skill",
+      "path": "another-skill",
+      "latest": "2.0.0",
+      "versions": {
+        "2.0.0": {
+          "commit": "dddddddddddddddddddddddddddddddddddddddd",
+          "path": "another-skill"
+        }
+      }
+    }
+  ]
+}

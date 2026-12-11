@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { readMetadata } from '../../src/metadata.js';
+import { runInit } from '../../src/commands/init.js';
 import { runCli } from '../../src/commands/cli.js';
 import { chooseAction } from '../../src/ui/prompts.js';
 import * as theme from '../../src/ui/theme.js';
 
 vi.mock('../../src/ui/prompts.js', () => ({ chooseAction: vi.fn() }));
+vi.mock('../../src/commands/init.js', () => ({ runInit: vi.fn() }));
 
 let stdout: string;
 let stderr: string;
@@ -11,6 +14,7 @@ beforeEach(() => {
   stdout = '';
   stderr = '';
   vi.mocked(chooseAction).mockReset();
+  vi.mocked(runInit).mockReset();
   vi.spyOn(process.stdout, 'write').mockImplementation((text) => {
     stdout += String(text);
     return true;
@@ -33,7 +37,7 @@ describe('CLI orchestration', () => {
     expect(stdout).toContain('Forge your development workflow.');
     expect(stdout).toContain('Usage: hazforge');
     expect(stdout).toContain('skill management is not available yet');
-    expect(stdout).toContain('Goodbye.');
+    expect(stdout).toContain('The forge rests. Your next legend awaits.');
     expect(chooseAction).toHaveBeenCalledTimes(3);
     expect(stderr).toBe('');
   });
@@ -49,6 +53,36 @@ describe('CLI orchestration', () => {
     expect(await runCli([])).toBe(0);
     expect(stdout).toContain('Usage: hazforge');
     expect(chooseAction).not.toHaveBeenCalled();
+    expect(stdout).not.toMatch(/[╔ᚠ▄]|Forge your development workflow/);
+  });
+
+  it('redraws only when width changes between menu prompts', async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(
+      process.stdout,
+      'columns',
+    );
+    Object.defineProperty(process.stdout, 'columns', {
+      configurable: true,
+      writable: true,
+      value: 80,
+    });
+    try {
+      vi.mocked(chooseAction)
+        .mockImplementationOnce(async () => {
+          process.stdout.columns = 30;
+          return 'help';
+        })
+        .mockResolvedValueOnce('help')
+        .mockResolvedValueOnce('exit');
+      expect(await runCli([])).toBe(0);
+      expect(stdout.split(`v${readMetadata().version}`)).toHaveLength(3);
+      expect(stdout).toContain('╔');
+      expect(stdout).toContain('Hazforge\nForge your development\nworkflow.');
+    } finally {
+      if (descriptor)
+        Object.defineProperty(process.stdout, 'columns', descriptor);
+      else Reflect.deleteProperty(process.stdout, 'columns');
+    }
   });
 
   it('propagates unexpected failures to the entrypoint', async () => {
@@ -67,9 +101,37 @@ describe('CLI orchestration', () => {
   );
 
   it('reports argument errors only to stderr', async () => {
-    expect(await runCli(['init'])).toBe(1);
+    expect(await runCli(['unknown'])).toBe(1);
     expect(stdout).toBe('');
     expect(stderr).toContain('Error:');
     expect(chooseAction).not.toHaveBeenCalled();
+  });
+});
+
+describe('init routing', () => {
+  it.each([
+    ['init', '-y'],
+    ['init', '--yes'],
+    ['--debug', 'init', '--yes'],
+  ])('routes %j to shared initialization', async (...args) => {
+    vi.mocked(runInit).mockResolvedValueOnce(0);
+    expect(await runCli(args)).toBe(0);
+    expect(runInit).toHaveBeenCalledWith(true, expect.any(Object));
+    expect(chooseAction).not.toHaveBeenCalled();
+  });
+  it('returns to the menu after initialization', async () => {
+    vi.mocked(chooseAction)
+      .mockResolvedValueOnce('init')
+      .mockResolvedValueOnce('exit');
+    vi.mocked(runInit).mockResolvedValueOnce(0);
+    expect(await runCli([])).toBe(0);
+    expect(runInit).toHaveBeenCalledWith(false, expect.any(Object));
+    expect(chooseAction).toHaveBeenCalledTimes(2);
+  });
+  it('exits the menu when initialization is cancelled', async () => {
+    vi.mocked(chooseAction).mockResolvedValueOnce('init');
+    vi.mocked(runInit).mockResolvedValueOnce(130);
+    expect(await runCli([])).toBe(130);
+    expect(chooseAction).toHaveBeenCalledTimes(1);
   });
 });

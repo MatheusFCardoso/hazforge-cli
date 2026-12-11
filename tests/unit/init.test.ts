@@ -1,0 +1,131 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runInit } from '../../src/commands/init.js';
+import { initializeAnvil } from '../../src/application/initialize-anvil.js';
+import { assertAnvilAbsent } from '../../src/infrastructure/filesystem/anvil-repository.js';
+import { promptAnvilProject } from '../../src/ui/prompts.js';
+import { createLogger } from '../../src/ui/logger.js';
+import * as theme from '../../src/ui/theme.js';
+import * as forge from '../../src/ui/forge-messages.js';
+
+vi.mock('../../src/application/initialize-anvil.js', async (original) => ({
+  ...(await original<
+    typeof import('../../src/application/initialize-anvil.js')
+  >()),
+  initializeAnvil: vi.fn(),
+}));
+vi.mock('../../src/infrastructure/filesystem/anvil-repository.js', () => ({
+  assertAnvilAbsent: vi.fn(),
+}));
+vi.mock('../../src/ui/prompts.js', () => ({ promptAnvilProject: vi.fn() }));
+
+let stdout: string;
+let stderr: string;
+beforeEach(() => {
+  vi.mocked(initializeAnvil).mockReset();
+  vi.mocked(assertAnvilAbsent).mockReset();
+  vi.mocked(promptAnvilProject).mockReset();
+  vi.spyOn(theme, 'isInteractive').mockReturnValue(true);
+  vi.spyOn(forge, 'selectForgeMessage').mockReturnValue(forge.forgeMessages[1]);
+  stdout = '';
+  stderr = '';
+  vi.spyOn(process.stdout, 'write').mockImplementation((text) => {
+    stdout += String(text);
+    return true;
+  });
+  vi.spyOn(process.stderr, 'write').mockImplementation((text) => {
+    stderr += String(text);
+    return true;
+  });
+});
+afterEach(() => vi.unstubAllEnvs());
+
+describe('init coordination', () => {
+  it('initializes automatically without prompts and logs through the existing logger', async () => {
+    vi.spyOn(process, 'cwd').mockReturnValue(join(tmpdir(), 'hazforge-cli'));
+    vi.spyOn(theme, 'isInteractive').mockReturnValue(false);
+    expect(await runInit(true, createLogger())).toBe(0);
+    expect(promptAnvilProject).not.toHaveBeenCalled();
+    expect(initializeAnvil).toHaveBeenCalledWith(process.cwd(), {
+      name: 'hazforge-cli',
+      version: '0.0.1',
+      description: '',
+    });
+    expect(stdout).toBe('Success: anvil.json successfully forged.\n');
+    expect(stderr).toBe('');
+    expect(forge.selectForgeMessage).not.toHaveBeenCalled();
+  });
+  it('requires --yes outside an interactive terminal', async () => {
+    vi.spyOn(theme, 'isInteractive').mockReturnValue(false);
+    await expect(runInit(false, createLogger())).rejects.toThrow(
+      'hazforge init --yes',
+    );
+    expect(assertAnvilAbsent).not.toHaveBeenCalled();
+    expect(promptAnvilProject).not.toHaveBeenCalled();
+    expect(initializeAnvil).not.toHaveBeenCalled();
+  });
+  it('refuses an existing manifest before asking questions', async () => {
+    vi.mocked(assertAnvilAbsent).mockRejectedValueOnce(
+      new Error('Already exists.'),
+    );
+    await expect(runInit(false, createLogger())).rejects.toThrow(
+      'Already exists.',
+    );
+    expect(promptAnvilProject).not.toHaveBeenCalled();
+    expect(initializeAnvil).not.toHaveBeenCalled();
+  });
+  it('writes the collected project', async () => {
+    const project = { name: 'custom', version: '1.0.0', description: 'Custom' };
+    vi.mocked(promptAnvilProject).mockResolvedValueOnce(project);
+    expect(await runInit(false, createLogger())).toBe(0);
+    expect(initializeAnvil).toHaveBeenCalledWith(process.cwd(), project);
+    expect(stdout).toBe(
+      `Info: Awaken your anvil\nSuccess: anvil.json successfully forged.\nInfo: ${forge.forgeMessages[1]}\n`,
+    );
+  });
+  it('emits neither confirmation nor phrase while persistence is pending', async () => {
+    let complete!: () => void;
+    vi.mocked(initializeAnvil).mockReturnValueOnce(
+      new Promise((resolve) => {
+        complete = () =>
+          resolve({
+            schemaVersion: 1,
+            name: 'project',
+            version: '0.0.1',
+            description: '',
+            agents: [],
+            skills: {},
+          });
+      }),
+    );
+    const operation = runInit(true, createLogger());
+    await vi.waitFor(() => expect(initializeAnvil).toHaveBeenCalled());
+    expect(stdout).toBe('');
+    expect(forge.selectForgeMessage).not.toHaveBeenCalled();
+    complete();
+    expect(await operation).toBe(0);
+    expect(stdout).toBe(
+      `Success: anvil.json successfully forged.\nInfo: ${forge.forgeMessages[1]}\n`,
+    );
+  });
+  it('cancels without invoking the writer and preserves exit code 130', async () => {
+    vi.mocked(promptAnvilProject).mockResolvedValueOnce('cancel');
+    expect(await runInit(false, createLogger())).toBe(130);
+    expect(initializeAnvil).not.toHaveBeenCalled();
+    expect(stdout).toBe('Info: Awaken your anvil\n');
+    expect(forge.selectForgeMessage).not.toHaveBeenCalled();
+    expect(stderr).toBe('Warning: Cancelled.\n');
+  });
+  it('propagates write errors to the central boundary without success output', async () => {
+    vi.mocked(initializeAnvil).mockRejectedValueOnce(
+      new Error('Write failed.'),
+    );
+    await expect(runInit(true, createLogger(true))).rejects.toThrow(
+      'Write failed.',
+    );
+    expect(stdout).toBe('');
+    expect(stderr).toContain('Debug: Creating anvil.json');
+    expect(forge.selectForgeMessage).not.toHaveBeenCalled();
+  });
+});
