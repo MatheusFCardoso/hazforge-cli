@@ -328,6 +328,18 @@ Os ignores do runtime local adicionados anteriormente foram retirados de .gitign
 
 A fixture de init que dependia do nome do checkout continua corrigida. A suíte do mesmo código de aplicação passou com 413 testes e cobertura de linhas de 99,59% na validação anterior; esta alteração limita-se aos ignores e documentos. A verificação atual dos arquivos rastreados reproduz format:check e lint do CI. A nova execução remota depende de o proprietário enviar as alterações.
 
+## Correção do preload ESM nos testes Windows
+
+O log enviado pelo proprietário mostra 30 falhas em tests/integration/registry.test.ts no Windows com Node.js 24.23.0. A causa comum ocorre antes do início da aplicação: o argumento de --import era um caminho nativo com drive D:, interpretado pelo carregador ESM como esquema de URL não suportado (ERR_UNSUPPORTED_ESM_URL_SCHEME). Os demais 383 testes passaram naquele log.
+
+A referência da fixture agora preserva `new URL(..., import.meta.url).href`, fornecendo uma URL file:// ao --import em todas as plataformas. O caminho do executável continua nativo, como exige sua posição na linha de comando. Não foram alterados os comportamentos da CLI, dependências, workflows, versão ou expectativas de resultados, e nenhum teste foi removido ou ignorado.
+
+O mesmo erro de esquema foi reproduzido localmente com um argumento D:/a/... em Node.js 24.15.0 no macOS. Após a correção, npm ci, typecheck, build, npm run test e npm run test:coverage passaram: 413 testes em 20 arquivos, com os mesmos percentuais de cobertura apresentados acima. Um teste manual adicional confirmou o carregamento por URL em um diretório com espaços, # e Unicode. Isso valida a correção do formato do argumento; não equivale a executar Windows nativamente.
+
+Format:check e lint passaram em uma cópia dos arquivos rastreados, sem alterar seus scripts ou regras. No diretório real, os mesmos comandos continuam apontando o hook JavaScript local fora do Git; conforme a instrução do proprietário, somente Markdown está excluído. As primeiras tentativas concorrentes desses dois checks ocorreram durante npm ci e não encontraram os executáveis; foram repetidas após a instalação e os resultados finais são os descritos aqui.
+
+Help/version compilados, pack --dry-run, geração real, checksum e instalação isolada também foram verificados. O pacote continua idêntico ao SHA-256 registrado anteriormente. A validação Windows/macOS/Linux remota ainda depende do envio e nova execução do CI. O resultado local anterior em macOS não garantia o carregamento ESM de caminhos com drive Windows; essa limitação está explicitamente registrada.
+
 ## Estado final para revisão
 
-Branch feat/registry-integration, HEAD eda8ed8. Quatro arquivos rastreados modificados nesta correção: .prettierignore, CHANGELOG.md, docs/tasks/0004-implementation-report.md e tests/unit/init.test.ts. Nenhum arquivo foi adicionado ao índice real. Não houve commit, push, merge, tag, release ou publicação pelo agente.
+Branch feat/registry-integration, HEAD 00fae4c, acompanhando origin/feat/registry-integration. Três arquivos rastreados modificados nesta correção: tests/integration/registry.test.ts, CHANGELOG.md e este relatório. Nenhum arquivo novo não rastreado ou adicionado ao índice real. Não houve commit, push, merge, tag, release ou publicação pelo agente.

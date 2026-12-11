@@ -32,6 +32,8 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Fixed
 
+- Use a file URL for the registry test preload so Node's ESM loader works on Windows as well as macOS and Linux.
+
 - Excluded Markdown documents from Prettier checks; documents remain tracked and other file types remain subject to formatting and lint.
 - Made the initialization unit test independent of the checkout directory name using an explicit project-directory fixture.
 

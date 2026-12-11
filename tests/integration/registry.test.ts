@@ -5,9 +5,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const entry = fileURLToPath(new URL('../../dist/index.js', import.meta.url));
-const preload = fileURLToPath(
-  new URL('../fixtures/registry-preload.mjs', import.meta.url),
-);
+// --import accepts a module URL; a Windows drive path is parsed as a scheme.
+const preload = new URL('../fixtures/registry-preload.mjs', import.meta.url)
+  .href;
 let directory: string;
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), 'hazforge registry '));
