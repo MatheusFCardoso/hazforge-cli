@@ -1,0 +1,341 @@
+{
+  "registry": {
+    "schemaVersion": 1,
+    "skills": [
+      {
+        "id": "rune-one",
+        "path": "rune-one",
+        "latest": "0.2.0",
+        "versions": {
+          "0.1.0": {
+            "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "path": "historical-rune"
+          },
+          "0.2.0": {
+            "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "path": "rune-one"
+          }
+        }
+      },
+      {
+        "id": "rune-two",
+        "path": "rune-two",
+        "latest": "0.2.0",
+        "versions": {
+          "0.1.0": {
+            "commit": "cccccccccccccccccccccccccccccccccccccccc",
+            "path": "rune-two"
+          },
+          "0.2.0": {
+            "commit": "dddddddddddddddddddddddddddddddddddddddd",
+            "path": "rune-two"
+          }
+        }
+      }
+    ]
+  },
+  "trees": {
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
+      "truncated": false,
+      "tree": [
+        {
+          "path": "historical-rune",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "historical-rune/agents",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "historical-rune/assets",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "historical-rune/references",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "historical-rune/scripts",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "historical-rune/SKILL.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eecff3385240c95c904b08d34ae25b80c41e4db5",
+          "size": 76
+        },
+        {
+          "path": "historical-rune/references/guide.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "57e2eee5af7fd3d396472d7aab3a0ecb7984d43a",
+          "size": 13
+        },
+        {
+          "path": "historical-rune/scripts/tool.sh",
+          "mode": "100755",
+          "type": "blob",
+          "sha": "5cd36153884ee1f95382d63e7585cbfe3e988e0b",
+          "size": 18
+        },
+        {
+          "path": "historical-rune/assets/data.bin",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "96c1c2e7c6d580096291b64e75782f02c7dbf90c",
+          "size": 6
+        },
+        {
+          "path": "historical-rune/agents/openai.yaml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b83116a223db0ad72f07abf9425b435d0c10eb0",
+          "size": 35
+        }
+      ]
+    },
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb": {
+      "truncated": false,
+      "tree": [
+        {
+          "path": "rune-one",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-one/agents",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-one/assets",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-one/references",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-one/scripts",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-one/SKILL.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "501b3a3e600584abcfbb915487cbdcc072477bc7",
+          "size": 76
+        },
+        {
+          "path": "rune-one/references/guide.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e9411f1c77b992ce52189e27f1ce6862a1fac1f6",
+          "size": 13
+        },
+        {
+          "path": "rune-one/scripts/tool.sh",
+          "mode": "100755",
+          "type": "blob",
+          "sha": "5cd36153884ee1f95382d63e7585cbfe3e988e0b",
+          "size": 18
+        },
+        {
+          "path": "rune-one/assets/data.bin",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a93c58057d4c15c98e63c98fffe9dd5937938b5c",
+          "size": 6
+        },
+        {
+          "path": "rune-one/agents/openai.yaml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b83116a223db0ad72f07abf9425b435d0c10eb0",
+          "size": 35
+        }
+      ]
+    },
+    "cccccccccccccccccccccccccccccccccccccccc": {
+      "truncated": false,
+      "tree": [
+        {
+          "path": "rune-two",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/agents",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/assets",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/references",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/scripts",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/SKILL.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "124fb006c8e93f49b2b0f6c664aa53debb6be8bc",
+          "size": 76
+        },
+        {
+          "path": "rune-two/references/guide.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "57e2eee5af7fd3d396472d7aab3a0ecb7984d43a",
+          "size": 13
+        },
+        {
+          "path": "rune-two/scripts/tool.sh",
+          "mode": "100755",
+          "type": "blob",
+          "sha": "5cd36153884ee1f95382d63e7585cbfe3e988e0b",
+          "size": 18
+        },
+        {
+          "path": "rune-two/assets/data.bin",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "96c1c2e7c6d580096291b64e75782f02c7dbf90c",
+          "size": 6
+        },
+        {
+          "path": "rune-two/agents/openai.yaml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b83116a223db0ad72f07abf9425b435d0c10eb0",
+          "size": 35
+        }
+      ]
+    },
+    "dddddddddddddddddddddddddddddddddddddddd": {
+      "truncated": false,
+      "tree": [
+        {
+          "path": "rune-two",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/agents",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/assets",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/references",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/scripts",
+          "mode": "040000",
+          "type": "tree",
+          "sha": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        },
+        {
+          "path": "rune-two/SKILL.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "201a9ad7210e0422270ec4e5c4a65d75e3526de3",
+          "size": 76
+        },
+        {
+          "path": "rune-two/references/guide.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e9411f1c77b992ce52189e27f1ce6862a1fac1f6",
+          "size": 13
+        },
+        {
+          "path": "rune-two/scripts/tool.sh",
+          "mode": "100755",
+          "type": "blob",
+          "sha": "5cd36153884ee1f95382d63e7585cbfe3e988e0b",
+          "size": 18
+        },
+        {
+          "path": "rune-two/assets/data.bin",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a93c58057d4c15c98e63c98fffe9dd5937938b5c",
+          "size": 6
+        },
+        {
+          "path": "rune-two/agents/openai.yaml",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "6b83116a223db0ad72f07abf9425b435d0c10eb0",
+          "size": 35
+        }
+      ]
+    }
+  },
+  "files": {
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/historical-rune/SKILL.md": "LS0tCm5hbWU6IHJ1bmUtb25lCmRlc2NyaXB0aW9uOiBDb250cm9sbGVkIHRlc3Qgc2tpbGwuCi0tLQojIHJ1bmUtb25lIDAuMS4wCg==",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/historical-rune/references/guide.md": "R3VpZGUgMC4xLjANCg==",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/historical-rune/scripts/tool.sh": "IyEvYmluL3NoCmV4aXQgOTkK",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/historical-rune/assets/data.bin": "AP+AAA0K",
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/historical-rune/agents/openai.yaml": "aW50ZXJmYWNlOgogIGRpc3BsYXlfbmFtZTogRml4dHVyZQo=",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/rune-one/SKILL.md": "LS0tCm5hbWU6IHJ1bmUtb25lCmRlc2NyaXB0aW9uOiBDb250cm9sbGVkIHRlc3Qgc2tpbGwuCi0tLQojIHJ1bmUtb25lIDAuMi4wCg==",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/rune-one/references/guide.md": "R3VpZGUgMC4yLjANCg==",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/rune-one/scripts/tool.sh": "IyEvYmluL3NoCmV4aXQgOTkK",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/rune-one/assets/data.bin": "AP+AAQ0K",
+    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/rune-one/agents/openai.yaml": "aW50ZXJmYWNlOgogIGRpc3BsYXlfbmFtZTogRml4dHVyZQo=",
+    "cccccccccccccccccccccccccccccccccccccccc/rune-two/SKILL.md": "LS0tCm5hbWU6IHJ1bmUtdHdvCmRlc2NyaXB0aW9uOiBDb250cm9sbGVkIHRlc3Qgc2tpbGwuCi0tLQojIHJ1bmUtdHdvIDAuMS4wCg==",
+    "cccccccccccccccccccccccccccccccccccccccc/rune-two/references/guide.md": "R3VpZGUgMC4xLjANCg==",
+    "cccccccccccccccccccccccccccccccccccccccc/rune-two/scripts/tool.sh": "IyEvYmluL3NoCmV4aXQgOTkK",
+    "cccccccccccccccccccccccccccccccccccccccc/rune-two/assets/data.bin": "AP+AAA0K",
+    "cccccccccccccccccccccccccccccccccccccccc/rune-two/agents/openai.yaml": "aW50ZXJmYWNlOgogIGRpc3BsYXlfbmFtZTogRml4dHVyZQo=",
+    "dddddddddddddddddddddddddddddddddddddddd/rune-two/SKILL.md": "LS0tCm5hbWU6IHJ1bmUtdHdvCmRlc2NyaXB0aW9uOiBDb250cm9sbGVkIHRlc3Qgc2tpbGwuCi0tLQojIHJ1bmUtdHdvIDAuMi4wCg==",
+    "dddddddddddddddddddddddddddddddddddddddd/rune-two/references/guide.md": "R3VpZGUgMC4yLjANCg==",
+    "dddddddddddddddddddddddddddddddddddddddd/rune-two/scripts/tool.sh": "IyEvYmluL3NoCmV4aXQgOTkK",
+    "dddddddddddddddddddddddddddddddddddddddd/rune-two/assets/data.bin": "AP+AAQ0K",
+    "dddddddddddddddddddddddddddddddddddddddd/rune-two/agents/openai.yaml": "aW50ZXJmYWNlOgogIGRpc3BsYXlfbmFtZTogRml4dHVyZQo="
+  }
+}

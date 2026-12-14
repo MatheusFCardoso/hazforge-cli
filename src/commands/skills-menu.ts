@@ -1,5 +1,7 @@
 import type { SkillInfoSource } from '../domain/registry.js';
 import { RegistryError } from '../domain/registry.js';
+import { SkillError } from '../domain/skill.js';
+import { runManagementMenuAction } from './manage-skills-menu.js';
 import type { createLogger } from '../ui/logger.js';
 import { registryMessages } from '../ui/forge-messages.js';
 import { chooseSkillsAction, promptSkillInput } from '../ui/skills-menu.js';
@@ -18,19 +20,32 @@ export async function runSkillsMenu(
       logger.warning('Cancelled.');
       return 130;
     }
-    const input =
-      choice === 'browse' ? { value: '' } : await promptSkillInput(choice);
-    if (input === 'cancel') {
-      logger.warning('Cancelled.');
-      return 130;
-    }
     try {
+      if (choice !== 'browse' && choice !== 'search' && choice !== 'info') {
+        const code = await runManagementMenuAction(choice, logger);
+        if (code === 130) {
+          logger.warning('Cancelled.');
+          return 130;
+        }
+        continue;
+      }
+      const input =
+        choice === 'browse' ? { value: '' } : await promptSkillInput(choice);
+      if (input === 'cancel') {
+        logger.warning('Cancelled.');
+        return 130;
+      }
       const code = await (choice === 'info'
         ? runInfo(input.value, source, logger)
         : runSearch(input.value, source, logger));
       if (code !== 0) return code;
     } catch (error) {
-      if (!(error instanceof RegistryError)) throw error;
+      if (!(error instanceof RegistryError) && !(error instanceof SkillError))
+        throw error;
+      if (error instanceof RegistryError && error.code === 'cancelled') {
+        logger.warning('Cancelled.');
+        return 130;
+      }
       logger.error(error.message);
       logger.debug('Registry operation failed.', error);
     }

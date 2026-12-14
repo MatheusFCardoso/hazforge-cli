@@ -1,3 +1,9 @@
+import { runAdd } from './add.js';
+import { runRemove } from './remove.js';
+import { runUpdate } from './update.js';
+import { runInstall } from './install.js';
+import { runList } from './list.js';
+import { createSkillContentSource } from '../infrastructure/skills/skill-downloader.js';
 import { Command, CommanderError } from 'commander';
 import { runInit } from './init.js';
 import { runSearch } from './search.js';
@@ -103,7 +109,7 @@ export async function runCli(
         }
         if (choice === 'about') {
           process.stdout.write(
-            `${identity.name} v${metadata.version}\n${identity.tagline}\nFoundation: skill management is not available yet.\n`,
+            `${identity.name} v${metadata.version}\n${identity.tagline}\nProject-local Codex skill management.\n`,
           );
         }
       }
@@ -132,6 +138,52 @@ export async function runCli(
     .allowExcessArguments(false)
     .action(async (options: { yes?: boolean }) => {
       exitCode = await runInit(options.yes === true, logger);
+    });
+
+  const managementSource = () =>
+    createSkillContentSource(
+      createRegistrySession((signal) =>
+        fetchRegistry(signal ? { signal } : {}),
+      ),
+    );
+  program
+    .command('add <skill[@version]>')
+    .description(
+      'Install a project-local Codex skill at an exact published version',
+    )
+    .allowExcessArguments(false)
+    .action(async (reference: string) => {
+      exitCode = await runAdd(reference, managementSource(), logger);
+    });
+  program
+    .command('remove <skill>')
+    .description(
+      'Safely remove a declared skill after checking local modifications',
+    )
+    .allowExcessArguments(false)
+    .action(async (id: string) => {
+      exitCode = await runRemove(id, managementSource(), logger);
+    });
+  program
+    .command('update [skill]')
+    .description('Update one or all declared skills without downgrading')
+    .allowExcessArguments(false)
+    .action(async (id: string | undefined) => {
+      exitCode = await runUpdate(id, managementSource(), logger);
+    });
+  program
+    .command('install')
+    .description('Restore exact declared skill versions in this project')
+    .allowExcessArguments(false)
+    .action(async () => {
+      exitCode = await runInstall(managementSource(), logger);
+    });
+  program
+    .command('list')
+    .description('List project skills and local installation status offline')
+    .allowExcessArguments(false)
+    .action(async () => {
+      exitCode = await runList();
     });
 
   try {

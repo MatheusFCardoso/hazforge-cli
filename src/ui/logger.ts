@@ -26,12 +26,16 @@ export function createLogger(debug = false) {
       if (!debug) return;
       write(process.stderr, 'Debug', message);
       const seen = new Set<Error>();
-      let current = error;
-      while (current instanceof Error && !seen.has(current)) {
+      const pending: unknown[] = [error];
+      while (pending.length) {
+        const current = pending.shift();
+        if (!(current instanceof Error) || seen.has(current)) continue;
         seen.add(current);
         for (const line of (current.stack ?? current.message).split('\n'))
           process.stderr.write(`${terminalText(line)}\n`);
-        current = current.cause;
+        pending.unshift(current.cause);
+        if (current instanceof AggregateError)
+          pending.push(...(current.errors as unknown[]));
       }
     },
   };

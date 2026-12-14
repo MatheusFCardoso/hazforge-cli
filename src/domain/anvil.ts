@@ -37,3 +37,10 @@ export function createAnvil(project: AnvilProject): AnvilManifest {
     skills: {},
   };
 }
+
+export function declaredSkillVersion(
+  manifest: AnvilManifest,
+  id: string,
+): string | undefined {
+  return Object.hasOwn(manifest.skills, id) ? manifest.skills[id] : undefined;
+}

@@ -22,6 +22,20 @@ export const skillMetadataMessages = {
   retrieved: 'Skill description retrieved.',
 } as const;
 
+export const skillManagementMessages = {
+  add: 'Forging your rune...',
+  install: 'Restoring the runes of your forge...',
+  update: 'Reforging the runes of your forge...',
+  remove: 'Removing the selected skill...',
+  installed: 'A new rune has been engraved into your anvil.',
+  updated: 'The rune has been reforged.',
+  removed: 'The rune fades into ashes.',
+  list: 'Behold the runes of your forge.',
+  restored: 'The ancient runes have been restored.',
+  present: 'This rune is already engraved.',
+  current: 'Your runes stand at their finest.',
+} as const;
+
 export function selectForgeMessage(random: () => number = Math.random): string {
   return (
     forgeMessages[Math.floor(random() * forgeMessages.length)] ??

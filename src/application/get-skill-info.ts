@@ -1,4 +1,5 @@
 import { compareRegistryVersions, RegistryError } from '../domain/registry.js';
+import { resolveSkillRelease } from './resolve-skill-release.js';
 import type {
   RegistrySkill,
   SkillInfoSource,
@@ -43,19 +44,11 @@ export async function getSkillInfo(
 ): Promise<SkillInfo> {
   const { id, version } = parseSkillReference(reference);
   const registry = await source.getRegistry(signal);
-  const skill = registry.skills.find((entry) => entry.id === id);
-  if (!skill)
-    throw new RegistryError(
-      'reference',
-      `Unknown skill "${id}". Run hazforge search to list available skills.`,
-    );
-  const selectedVersion = version ?? skill.latest;
-  const release = skill.versions[selectedVersion];
-  if (!release)
-    throw new RegistryError(
-      'reference',
-      `Unknown version "${selectedVersion}" for skill "${id}". Run hazforge info ${id} to list published versions.`,
-    );
+  const { skill, selectedVersion, release } = resolveSkillRelease(
+    registry,
+    id,
+    version,
+  );
   const info: SkillInfo = {
     skill,
     selectedVersion,

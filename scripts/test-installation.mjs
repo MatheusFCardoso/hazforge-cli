@@ -1,6 +1,8 @@
+import { Buffer } from 'node:buffer';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
+  copyFileSync,
   existsSync,
   mkdtempSync,
   readFileSync,
@@ -10,7 +12,7 @@ import {
 import { tmpdir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 import process from 'node:process';
-import { fileURLToPath, URL } from 'node:url';
+import { fileURLToPath, pathToFileURL, URL } from 'node:url';
 import { parseArgs, stripVTControlCharacters } from 'node:util';
 import {
   readArchive,
@@ -165,7 +167,15 @@ function verifyInstallation() {
     }
     const initHelp = successful(invoke(['init', '--help']));
     assert.match(initHelp.stdout, /-y, --yes/);
-    for (const command of ['search', 'info']) {
+    for (const command of [
+      'search',
+      'info',
+      'add',
+      'remove',
+      'update',
+      'install',
+      'list',
+    ]) {
       const help = successful(invoke([command, '--help']));
       assert.match(help.stdout, new RegExp(`Usage: hazforge ${command}`));
       assert.equal(help.stderr, '');
@@ -183,6 +193,14 @@ function verifyInstallation() {
     assert.deepEqual(manifest.agents, []);
     assert.deepEqual(manifest.skills, {});
     assert.equal(manifestBytes, `${JSON.stringify(manifest, null, 2)}\n`);
+    const listing = successful(invoke(['list'], projectDirectory));
+    assert.match(listing.stdout, /0 declared skills/);
+    assert.equal(listing.stderr, '');
+    for (const command of ['install', 'update'])
+      assert.match(
+        successful(invoke([command], projectDirectory)).stdout,
+        /No declared skills/,
+      );
     const repeat = invoke(['init', '-y'], projectDirectory);
     assert.equal(repeat.status, 1);
     assert.equal(repeat.stdout, '');
@@ -195,6 +213,47 @@ function verifyInstallation() {
     assert.match(invalid.stderr, /--help/);
     assert.doesNotMatch(invalid.stderr, /\n\s+at /);
   }
+  // Copy test-only fixtures beside the temporary installed project. They use
+  // native APIs exclusively, so checkout dependencies cannot rescue the package.
+  const fixtureDirectory = mkdtempSync(join(temporary, 'skill transport '));
+  for (const filename of ['skills-preload.mjs', 'skills.json'])
+    copyFileSync(
+      join(root, 'tests/fixtures', filename),
+      join(fixtureDirectory, filename),
+    );
+  const fixtureUrl = pathToFileURL(
+    join(fixtureDirectory, 'skills-preload.mjs'),
+  ).href;
+  const skillProject = mkdtempSync(join(temporary, 'installed skill project '));
+  const skillRun = (args) =>
+    successful(
+      run(
+        process.execPath,
+        ['--import', fixtureUrl, entry, ...args],
+        skillProject,
+      ),
+    );
+  skillRun(['init', '--yes']);
+  assert.match(
+    skillRun(['add', 'rune-one@0.1.0']).stdout,
+    /rune-one@0.1.0 installed/,
+  );
+  assert.match(skillRun(['update']).stdout, /rune-one@0.2.0 updated/);
+  assert.match(skillRun(['install']).stdout, /already installed/);
+  assert.match(skillRun(['list']).stdout, /Present/);
+  assert.deepEqual(
+    readFileSync(join(skillProject, '.agents/skills/rune-one/assets/data.bin')),
+    Buffer.from([0, 255, 128, 1, 13, 10]),
+  );
+  assert.match(skillRun(['remove', 'rune-one']).stdout, /removed/);
+  assert.equal(
+    existsSync(join(skillProject, '.agents/skills/rune-one')),
+    false,
+  );
+  assert.equal(existsSync(join(skillProject, '.anvil-operation')), false);
+  process.stdout.write(
+    'Installed skill lifecycle passed with isolated HTTP fixtures.\n',
+  );
   const originalMetadata = readFileSync(join(packageRoot, 'package.json'));
   // Corrupt only the isolated installation to exercise the real error boundary.
   writeFileSync(

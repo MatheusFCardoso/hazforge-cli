@@ -36,7 +36,7 @@ describe('CLI orchestration', () => {
     expect(await runCli([])).toBe(0);
     expect(stdout).toContain('Forge your development workflow.');
     expect(stdout).toContain('Usage: hazforge');
-    expect(stdout).toContain('skill management is not available yet');
+    expect(stdout).toContain('Project-local Codex skill management');
     expect(stdout).toContain('The forge rests. Your next legend awaits.');
     expect(chooseAction).toHaveBeenCalledTimes(3);
     expect(stderr).toBe('');

@@ -20,11 +20,11 @@ function httpMessage(status: number, resource: string): string {
   return `${resource} request failed (HTTP ${status}). ${advice[status] ?? (status >= 500 ? 'The registry service is unavailable. Try again later.' : 'Check registry availability and try again.')}`;
 }
 
-export async function fetchText(
+export async function fetchBytes(
   url: string,
   options: HttpTextOptions = {},
   resource = 'Registry',
-): Promise<string> {
+): Promise<Uint8Array> {
   const timeout = new AbortController();
   const timer = setTimeout(
     () => timeout.abort(),
@@ -67,19 +67,7 @@ export async function fetchText(
       chunks.push(value);
     }
     signal.throwIfAborted();
-    let content: string;
-    try {
-      content = new TextDecoder('utf-8', { fatal: true }).decode(
-        Buffer.concat(chunks),
-      );
-    } catch (cause) {
-      throw new RegistryError(
-        'json',
-        `${resource} response must contain valid UTF-8 text.`,
-        { cause },
-      );
-    }
-    return content;
+    return Buffer.concat(chunks);
   } catch (cause) {
     if (options.signal?.aborted)
       throw new RegistryError('cancelled', 'Cancelled.', { cause });
@@ -106,5 +94,22 @@ export async function fetchText(
       }
       reader.releaseLock();
     }
+  }
+}
+
+export async function fetchText(
+  url: string,
+  options: HttpTextOptions = {},
+  resource = 'Registry',
+): Promise<string> {
+  const bytes = await fetchBytes(url, options, resource);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch (cause) {
+    throw new RegistryError(
+      'json',
+      `${resource} response must contain valid UTF-8 text.`,
+      { cause },
+    );
   }
 }
