@@ -19,8 +19,9 @@ export function defaultAnvilProject(directory: string): AnvilProject {
 export async function initializeAnvil(
   directory: string,
   project: AnvilProject,
+  signal?: AbortSignal,
 ): Promise<AnvilManifest> {
   const manifest = validateAnvil(createAnvil(project));
-  await writeAnvil(directory, manifest);
+  await writeAnvil(directory, manifest, signal);
   return manifest;
 }

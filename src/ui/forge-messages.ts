@@ -42,3 +42,15 @@ export function selectForgeMessage(random: () => number = Math.random): string {
     forgeMessages[0]
   );
 }
+
+export const operationMessages = {
+  init: 'A new forge has awakened.',
+  search: 'Seeking the ancient runes...',
+  info: 'Unveiling the knowledge within.',
+} as const;
+export const stateMessages = {
+  success: 'Your forge stands ready.',
+  error: 'The flames of the forge have faltered.',
+  warning: 'Beware, Master of the Forge.',
+  cancelled: 'The flames have been silenced.',
+} as const;

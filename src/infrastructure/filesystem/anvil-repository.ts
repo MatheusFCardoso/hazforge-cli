@@ -1,3 +1,4 @@
+import { RegistryError } from '../../domain/registry.js';
 import { randomUUID } from 'node:crypto';
 import type { FileHandle } from 'node:fs/promises';
 import { promises as fs } from 'node:fs';
@@ -125,7 +126,9 @@ export async function replaceAnvilContent(
 export async function writeAnvil(
   directory: string,
   manifest: AnvilManifest,
+  signal?: AbortSignal,
 ): Promise<void> {
+  if (signal?.aborted) throw new RegistryError('cancelled', 'Cancelled.');
   const content = `${JSON.stringify(validateAnvil(manifest), null, 2)}\n`;
   const temporary = join(directory, `.anvil-${randomUUID()}.tmp`);
   let owned = false;
@@ -136,6 +139,7 @@ export async function writeAnvil(
     const handle = await fs.open(temporary, 'wx', 0o600);
     owned = true;
     await writeAndCloseManifest(handle, content);
+    if (signal?.aborted) throw new RegistryError('cancelled', 'Cancelled.');
     // link() publishes complete bytes without replacing any existing entry.
     // Unlike rename(), it fails if another initializer won the race.
     publishing = true;
@@ -143,12 +147,14 @@ export async function writeAnvil(
     published = true;
   } catch (cause) {
     failure =
-      publishing && hasCode(cause, 'EEXIST')
-        ? existingManifest(cause)
-        : new Error(
-            'Unable to create anvil.json. Check permissions, free space and filesystem support for hard links.',
-            { cause },
-          );
+      cause instanceof RegistryError && cause.code === 'cancelled'
+        ? cause
+        : publishing && hasCode(cause, 'EEXIST')
+          ? existingManifest(cause)
+          : new Error(
+              'Unable to create anvil.json. Check permissions, free space and filesystem support for hard links.',
+              { cause },
+            );
   } finally {
     if (owned) {
       try {

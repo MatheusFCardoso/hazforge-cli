@@ -6,6 +6,10 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Operation/state-specific runes, bold contextual forge messages independent of technical logging, and semantic status colors with ASCII alternatives.
+- Native cancellable loading indicators driven by real skill/manifest/recovery events and verified-file/batch counters, without artificial delays or Clack's animated input blocker.
+- Responsive skill tables, decorated menu options, lifecycle/progress regression tests and bilingual terminal documentation.
+
 - Project-local Codex skill management through `add <skill[@version]>`, `remove <skill>`, `update [skill]`, `install` and offline `list`, with equivalent interactive Skills actions and confirmations.
 - Immutable Git tree/file downloads preserving complete skill resources, binary bytes and executable modes, with bounded HTTP requests, metadata/blob validation and portable path protection; no additional dependencies.
 - Local modification and unmanaged skill protection, temporary project mutex, staged publication, atomic manifest replacement, per-skill failure recovery and whole-batch cancellation rollback without a persistent lockfile.
@@ -50,6 +54,8 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Documented compiled archive installation as the preferred alternative to affected npm global Git preparation flows.
 
 ### Changed
+
+- Updated the CLI package and root lockfile versions to `0.0.5` with owner approval for Terminal Visual Refinement; synchronized current documentation and archive examples without creating an official release.
 
 - Ignore repository-local `.agents/` resources in Git, retaining the existing `anvil.json` ignore rule.
 

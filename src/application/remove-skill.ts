@@ -1,3 +1,5 @@
+import { reportProgress } from '../domain/operation-progress.js';
+import type { ProgressObserver } from '../domain/operation-progress.js';
 import { declaredSkillVersion } from '../domain/anvil.js';
 import { SkillError } from '../domain/skill.js';
 import type { SkillContentSource, SkillResult } from '../domain/skill.js';
@@ -14,29 +16,36 @@ export async function removeSkill(
   id: string,
   source: SkillContentSource,
   signal?: AbortSignal,
+  progress?: ProgressObserver,
 ): Promise<SkillResult[]> {
   projectNameSchema.parse(id);
-  return withSkillTransaction(directory, signal, async (transaction) => {
-    const version = declaredSkillVersion(transaction.manifest, id);
-    if (!version)
-      throw new SkillError(
-        'conflict',
-        `Skill "${id}" is not declared in anvil.json. Unmanaged skills cannot be removed.`,
-      );
-    const path = await targetDirectory(transaction, id);
-    let tree;
-    if (await entryStat(path)) {
-      const { release } = resolveSkillRelease(
-        await source.getRegistry(signal),
-        id,
-        version,
-      );
-      tree = await source.getTree(release, signal);
-      await verifyLocalSkill(path, tree);
-    }
-    const skills = { ...transaction.manifest.skills };
-    delete skills[id];
-    await transaction.apply(id, { ...transaction.manifest, skills }, tree);
-    return [{ id, version, status: 'removed' }];
-  });
+  return withSkillTransaction(
+    directory,
+    signal,
+    async (transaction) => {
+      const version = declaredSkillVersion(transaction.manifest, id);
+      if (!version)
+        throw new SkillError(
+          'conflict',
+          `Skill "${id}" is not declared in anvil.json. Unmanaged skills cannot be removed.`,
+        );
+      const path = await targetDirectory(transaction, id);
+      let tree;
+      if (await entryStat(path)) {
+        reportProgress(progress, { stage: 'registry', id });
+        const registry = await source.getRegistry(signal);
+        reportProgress(progress, { stage: 'resolve', id });
+        const { release } = resolveSkillRelease(registry, id, version);
+        reportProgress(progress, { stage: 'tree', id });
+        tree = await source.getTree(release, signal);
+        reportProgress(progress, { stage: 'check-local', id });
+        await verifyLocalSkill(path, tree);
+      }
+      const skills = { ...transaction.manifest.skills };
+      delete skills[id];
+      await transaction.apply(id, { ...transaction.manifest, skills }, tree);
+      return [{ id, version, status: 'removed' }];
+    },
+    progress,
+  );
 }

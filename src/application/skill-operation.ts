@@ -1,3 +1,5 @@
+import { reportProgress } from '../domain/operation-progress.js';
+import type { ProgressObserver } from '../domain/operation-progress.js';
 import type { AnvilManifest } from '../domain/anvil.js';
 import { RegistryError } from '../domain/registry.js';
 import { SkillError } from '../domain/skill.js';
@@ -47,10 +49,12 @@ export async function withSkillTransaction(
   directory: string,
   signal: AbortSignal | undefined,
   operation: (transaction: SkillTransaction) => Promise<SkillResult[]>,
+  progress?: ProgressObserver,
 ): Promise<SkillResult[]> {
   const transaction = new SkillTransaction(
     await projectRoot(directory),
     signal,
+    progress,
   );
   await transaction.begin();
   try {
@@ -86,9 +90,16 @@ export async function processSkillBatch(
   ids: string[],
   signal: AbortSignal | undefined,
   operation: (id: string) => Promise<SkillResult>,
+  progress?: ProgressObserver,
 ): Promise<SkillResult[]> {
   const results: SkillResult[] = [];
-  for (const id of ids.sort()) {
+  for (const [index, id] of ids.sort().entries()) {
+    reportProgress(progress, {
+      stage: 'resolve',
+      id,
+      index: index + 1,
+      total: ids.length,
+    });
     checkCancellation(signal);
     try {
       results.push(await operation(id));
@@ -101,6 +112,12 @@ export async function processSkillBatch(
         throw cause;
       results.push({ id, status: 'failed', error: filesystemFailure(cause) });
     }
+    reportProgress(progress, {
+      stage: 'processed',
+      id,
+      index: results.length,
+      total: ids.length,
+    });
   }
   return results;
 }

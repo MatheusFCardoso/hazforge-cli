@@ -13,8 +13,7 @@ import {
   createRegistrySession,
   fetchRegistry,
 } from '../infrastructure/registry/registry-client.js';
-import { withRegistryRequest } from '../ui/registry-request.js';
-import { forgeFarewell, skillMetadataMessages } from '../ui/forge-messages.js';
+import { forgeFarewell } from '../ui/forge-messages.js';
 import {
   createSkillDescriptionSession,
   fetchSkillDescription,
@@ -23,6 +22,7 @@ import { readMetadata } from '../metadata.js';
 import { renderBanner } from '../ui/banner.js';
 import { chooseAction } from '../ui/prompts.js';
 import { createLogger, isDebugEnabled } from '../ui/logger.js';
+import { forgeMessage, forgeState } from '../ui/forge-message.js';
 import { colorLevel, identity, isInteractive, useAscii } from '../ui/theme.js';
 
 export async function runCli(
@@ -32,10 +32,7 @@ export async function runCli(
   const logger = createLogger(isDebugEnabled(argv));
   const registry = createRegistrySession((signal) => {
     logger.debug('Retrieving the official registry.');
-    return withRegistryRequest(
-      (requestSignal) => fetchRegistry({ signal: requestSignal }),
-      signal,
-    );
+    return fetchRegistry(signal ? { signal } : {});
   });
   const skillInfoSource = {
     ...registry,
@@ -43,12 +40,7 @@ export async function runCli(
       logger.debug(
         'Retrieving metadata from the selected immutable skill release.',
       );
-      return withRegistryRequest(
-        (requestSignal) =>
-          fetchSkillDescription(release, { signal: requestSignal }),
-        signal,
-        skillMetadataMessages,
-      );
+      return fetchSkillDescription(release, signal ? { signal } : {});
     }),
   };
   let exitCode = 0;
@@ -67,8 +59,10 @@ export async function runCli(
       writeErr: (text) => {
         process.stderr.write(text);
       },
-      outputError: (text) =>
-        logger.error(text.replace(/^error: /, '').trimEnd()),
+      outputError: (text) => {
+        logger.error(text.replace(/^error: /, '').trimEnd());
+        forgeState('error');
+      },
     })
     .action(async () => {
       logger.debug(`Hazforge ${metadata.version}; Node.js ${process.version}.`);
@@ -91,11 +85,12 @@ export async function runCli(
         const choice = await chooseAction();
         if (choice === 'cancel') {
           logger.warning('Cancelled.');
+          forgeState('cancelled');
           exitCode = 130;
           return;
         }
         if (choice === 'exit') {
-          logger.success(forgeFarewell);
+          forgeMessage(forgeFarewell, undefined, 'success');
           return;
         }
         if (choice === 'help') program.outputHelp();

@@ -9,7 +9,7 @@ export function runRemove(
   logger: ReturnType<typeof createLogger>,
   directory = process.cwd(),
 ): Promise<number> {
-  return runSkillOperation('remove', logger, (signal) =>
-    removeSkill(directory, id, source, signal),
+  return runSkillOperation('remove', logger, (signal, progress) =>
+    removeSkill(directory, id, source, signal, progress),
   );
 }

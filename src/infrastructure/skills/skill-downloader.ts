@@ -1,3 +1,5 @@
+import { reportProgress } from '../../domain/operation-progress.js';
+import type { ProgressObserver } from '../../domain/operation-progress.js';
 import type { RegistrySource, RegistryVersion } from '../../domain/registry.js';
 import { RegistryError } from '../../domain/registry.js';
 import { skillLimits, SkillError } from '../../domain/skill.js';
@@ -54,8 +56,8 @@ export function createSkillContentSource(
         throw error;
       }
     },
-    download: (id, release, tree, signal) =>
-      downloadSkill(id, release, tree, options, signal),
+    download: (id, release, tree, signal, progress) =>
+      downloadSkill(id, release, tree, options, signal, progress),
   };
 }
 
@@ -65,6 +67,7 @@ async function downloadSkill(
   tree: SkillTree,
   options: Omit<HttpTextOptions, 'signal'>,
   externalSignal?: AbortSignal,
+  progress?: ProgressObserver,
 ): Promise<Map<string, Uint8Array>> {
   registryReleaseSchema.parse(release);
   const timeout = new AbortController();
@@ -95,6 +98,12 @@ async function downloadSkill(
         );
         assertSkillFile(file, bytes);
         files.set(file.path, bytes);
+        reportProgress(progress, {
+          stage: 'download',
+          id,
+          completedFiles: files.size,
+          totalFiles: tree.files.length,
+        });
       }
     } catch (cause) {
       failure ??= cause;
@@ -110,6 +119,7 @@ async function downloadSkill(
         cause: failure,
       });
     if (failure) throw failure;
+    reportProgress(progress, { stage: 'validate', id });
     const metadata = files.get('SKILL.md');
     if (!metadata)
       throw new SkillError('content', 'Published skill is missing SKILL.md.');

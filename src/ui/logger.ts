@@ -1,3 +1,4 @@
+import { suspendIndicator } from './forge-spinner.js';
 import { colorLevel, createTheme } from './theme.js';
 import { terminalText } from './terminal-text.js';
 
@@ -14,7 +15,9 @@ export function createLogger(debug = false) {
   ): void {
     const theme = createTheme(colorLevel(stream));
     const style = label === 'Error' ? theme.title : theme.accent;
-    stream.write(`${style(`${label}:`)} ${terminalText(message)}\n`);
+    suspendIndicator(() =>
+      stream.write(`${style(`${label}:`)} ${terminalText(message)}\n`),
+    );
   }
 
   return {
@@ -32,7 +35,9 @@ export function createLogger(debug = false) {
         if (!(current instanceof Error) || seen.has(current)) continue;
         seen.add(current);
         for (const line of (current.stack ?? current.message).split('\n'))
-          process.stderr.write(`${terminalText(line)}\n`);
+          suspendIndicator(() =>
+            process.stderr.write(`${terminalText(line)}\n`),
+          );
         pending.unshift(current.cause);
         if (current instanceof AggregateError)
           pending.push(...(current.errors as unknown[]));

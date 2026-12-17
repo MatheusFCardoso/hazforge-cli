@@ -8,7 +8,7 @@ export function runInstall(
   logger: ReturnType<typeof createLogger>,
   directory = process.cwd(),
 ): Promise<number> {
-  return runSkillOperation('install', logger, (signal) =>
-    installSkills(directory, source, signal),
+  return runSkillOperation('install', logger, (signal, progress) =>
+    installSkills(directory, source, signal, progress),
   );
 }

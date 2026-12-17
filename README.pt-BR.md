@@ -12,7 +12,7 @@ O CLI já oferece o Anvil Manifest, busca e consulta no registry oficial e geren
 
 Suporte a outros agentes, instalação global de skills e `anvil.lock` permanecem planejados.
 
-A versão atual do pacote é `0.0.4`. Ainda não há release oficial publicada.
+A versão atual do pacote é `0.0.5`. Ainda não há release oficial publicada.
 
 ## Stack e requisitos
 
@@ -46,16 +46,16 @@ cd hazforge-cli
 npm ci
 npm run build
 npm run pack:release
-npm install -g ./artifacts/hazforge-cli-0.0.4.tgz
+npm install -g ./artifacts/hazforge-cli-0.0.5.tgz
 hazforge --version
 ```
 
 O arquivo inclui o executável compilado. Sua instalação requer dependências de runtime, mas não exige compilador TypeScript ou tsdown. A instalação global altera seu prefixo npm; os testes automatizados utilizam um prefixo temporário.
 
-A distribuição suportada utiliza um pacote pré-compilado do GitHub Releases. Ainda não existe release oficial. Depois que o proprietário publicar `v0.0.4`, o comando previsto será:
+A distribuição suportada utiliza um pacote pré-compilado do GitHub Releases. Ainda não existe release oficial. Depois que o proprietário publicar `v0.0.5`, o comando previsto será:
 
 ```bash
-npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.4/hazforge-cli-0.0.4.tgz
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.5/hazforge-cli-0.0.5.tgz
 ```
 
 Até a publicação, utilize o pacote local descrito acima. Baixe o arquivo e seu `.sha256` para verificar a integridade antes de instalar; consulte o [guia de releases](docs/releases.pt-BR.md) para exemplos em Linux, macOS e PowerShell. Para desinstalar:
@@ -100,7 +100,7 @@ O banner inicial interativo utiliza a fonte FIGlet **The Edge** incluída na dep
 
 A composição completa ocupa 57 colunas. Terminais menores recebem um título compacto com borda quando houver espaço e, depois, texto simples com quebra de linhas. A largura é consultada antes de cada prompt do menu; o cabeçalho é redesenhado quando ela muda. Clack gerencia o redimensionamento durante um prompt ativo. As cores respeitam `NO_COLOR`, inclusive quando `FORCE_COLOR` está definido. Sem stdin/stdout interativos, em CI ou com `TERM=dumb`, não há menu nem banner decorativo. As saídas de ajuda e versão continuam sem decoração.
 
-A cobertura de glifos Unicode e suas larguras dependem do terminal e da fonte utilizada. Se blocos, runas ou bordas aparecerem incorretamente, defina `HAZFORGE_ASCII=1` para substituir o lettering e os ornamentos do banner por ASCII. Esse controle afeta a decoração do banner; Clack mantém seus próprios símbolos de prompt. `NO_COLOR` desativa cores de forma independente e não desativa Unicode. Os ambientes contemplados incluem Windows Terminal/PowerShell, macOS Terminal, terminais Linux e o terminal integrado do VS Code; a renderização dos glifos ainda requer verificação visual em cada ambiente.
+A cobertura de glifos Unicode e suas larguras dependem do terminal e da fonte utilizada. Se blocos, runas ou bordas aparecerem incorretamente, defina `HAZFORGE_ASCII=1` para substituir o lettering do banner, as runas, as decorações dos menus e os quadros de carregamento por ASCII. Clack mantém seus próprios símbolos de prompt. `NO_COLOR` desativa cores de forma independente e não desativa Unicode. Os ambientes contemplados incluem Windows Terminal/PowerShell, macOS Terminal, terminais Linux e o terminal integrado do VS Code; a renderização dos glifos ainda requer verificação visual em cada ambiente.
 
 ```bash
 # macOS / Linux
@@ -114,14 +114,16 @@ $env:HAZFORGE_ASCII = '1'
 hazforge
 ```
 
-A inicialização interativa começa com `Info: Awaken your anvil`, preservando os prompts de nome, versão e descrição do projeto. Após a persistência bem-sucedida:
+A inicialização interativa começa com **ᛞ Awaken your anvil**, preservando os prompts de nome, versão e descrição do projeto. Após a persistência bem-sucedida:
 
 ```text
 Success: anvil.json successfully forged.
-Info: Every legend begins with a single strike.
+
+ᛞ A new forge has awakened.
+ᛞ Every legend begins with a single strike.
 ```
 
-A segunda linha varia entre frases curtas de forja somente em terminais interativos. CI e saída redirecionada recebem exatamente a confirmação técnica, sem frases aleatórias. Operações que falharam ou foram canceladas nunca emitem mensagem de sucesso. Sequências de controle do cursor em prompts interativos são distintas de cores.
+A frase final varia somente em terminais interativos. Mensagens temáticas usam negrito e estilos contextuais, sem prefixos de logging técnico. CI e saída redirecionada recebem exatamente a confirmação técnica, sem frases aleatórias. Operações que falharam ou foram canceladas nunca emitem mensagem de sucesso. Sequências de controle do cursor em prompts interativos são distintas de cores.
 
 Prévia monocromática da inicialização:
 
@@ -138,9 +140,30 @@ Prévia monocromática da inicialização:
 ║        ▀                                              ║
 ║                                                       ║
 ║           Forge your development workflow.            ║
-║                        v0.0.4                         ║
+║                        v0.0.5                         ║
 ╚═══════════════════════════════════════════════════════╝
 ```
+
+### Apresentação das operações
+
+As runas dos comandos permanecem fixas durante a animação: `init` ᛞ, `search` ᚱ, `info` ᚨ, `add` ᚷ, `update` ᚲ, `remove` ᚺ, `install` ᛃ e `list` ᛗ. São associações artísticas inspiradas no Elder Futhark. Sucesso genérico usa ᚹ; erros usam ᚾ, avisos ᚦ e cancelamentos ᛁ. O modo ASCII substitui as runas por nomes de comandos e marcadores de estado.
+
+O tema preserva as cores originais e acrescenta brasa `#DF792E`, brasa escura `#8C3018`, cinza `#78716C`, sucesso `#86C99A`, erro `#F87171`, aviso `#EAB308` e cancelamento `#93C5FD`. Rótulos e símbolos comunicam estados independentemente das cores. Mensagens temáticas complementam o logger técnico centralizado; diagnósticos e causas permanecem disponíveis com `--debug`.
+
+As mensagens de carregamento acompanham etapas reais de registry, resolução de versão, download, validação, verificação local, publicação, persistência do manifesto e recuperação. A runa permanece fixa ao lado de um quadro atualizado a cada 100 ms; não há atrasos artificiais nem percentuais. Contadores de arquivos incluem apenas arquivos baixados e verificados pelo hash. Contadores de lote identificam a skill atual/processada em relação ao total real; alterações processadas continuam reversíveis até o limite de commit do lote. Confirmações finais aparecem somente após a conclusão da transação. Falhas parciais preservam os sucessos existentes e o código não zero, sem sucesso temático global. A confirmação do manifesto aparece somente quando uma escrita foi concluída e mantida.
+
+```text
+ᚷ ⠋ docker-best-practices: Downloading skill files... (4/19 files)
+ᚷ ⠙ docker-best-practices: Engraving the Anvil Manifest...
+
+Success: docker-best-practices@0.1.0 installed.
+Success: Anvil Manifest updated.
+
+ᚷ A new rune has been engraved into your anvil.
+```
+
+As duas primeiras linhas ilustram estados sucessivos de uma única linha de carregamento. Cancelamento interrompe a animação imediatamente; mensagens de recuperação informam apenas restaurações confirmadas. Timers/listeners são liberados e o cursor é restaurado na conclusão ou falha. A inicialização pode ser cancelada antes da publicação do manifesto; um manifesto já publicado representa uma criação concluída e é preservado. Listagens usam cabeçalhos alinhados, IDs/versões destacados e cores para estados estruturais, com registros quebrados em linhas em terminais estreitos. Execução não interativa não emite animação, reescrita do cursor ou decoração temática.
+
 
 ## Anvil Manifest
 
@@ -201,7 +224,7 @@ O validador do catálogo verifica objetos Git, ancestralidade, arquivos das skil
 
 A consulta da descrição acrescenta uma requisição HTTPS na primeira inspeção de uma versão. Cada requisição mantém timeout de 10 segundos, limite de 1 MiB, validação TLS, rejeição de redirecionamentos e cancelamento; registry e metadados têm timeouts próprios. Descrições obtidas com sucesso ficam somente em memória, por commit e caminho histórico; falhas permitem nova tentativa. O cabeçalho YAML é limitado a 16 KiB, e descrições a 8.192 caracteres. Chaves duplicadas, aliases, tags não suportadas e descrições inválidas/vazias são rejeitados. A dependência de runtime `yaml` interpreta valores entre aspas, folded e literais; Zod valida a descrição. Nenhum Markdown é renderizado ou executado. A descrição é sanitizada e quebrada em linhas para o terminal. Se os metadados estiverem indisponíveis, o comando apresenta `Description: Unavailable`, emite aviso em stderr e retorna as informações do registry com código 0. `--debug` inclui a causa. Cancelamento continua retornando 130, sem saída parcial de informações. Search nunca consulta arquivos das skills.
 
-No menu principal, **Skills** oferece **Browse available skills**, **Search skills**, **View skill information**, **Install a new skill**, **Install project skills**, **List project skills**, **Update skills**, **Remove a skill** e **Back**. Back retorna ao menu principal. Erros operacionais mantêm o submenu disponível para outra escolha. Cancelamento encerra com código 130, inclusive durante requisições HTTP. Requisições interativas exibem indicador estático do Clack e mensagens contextuais sobre Runes. O modo estático evita que o bloqueador de entrada animado da versão instalada do Clack encerre com código 0 ao receber Ctrl+C; o Hazforge mantém o controle do cancelamento com código 130. Comandos e rótulos técnicos mantêm Skills; Runes pertence somente à apresentação. As demais equivalências temáticas são Agents / Master Smiths, Manifest / Anvil, Project / Forge e Developer / Master of the Forge. Tipografia, bordas, runas, paleta, layout responsivo, fallback ASCII e política de cores existentes permanecem preservados.
+No menu principal, **Skills** oferece **Browse available skills**, **Search skills**, **View skill information**, **Install a new skill**, **Install project skills**, **List project skills**, **Update skills**, **Remove a skill** e **Back**. Back retorna ao menu principal. Erros operacionais mantêm o submenu disponível para outra escolha. Cancelamento encerra com código 130, inclusive durante requisições HTTP. Requisições interativas usam um indicador nativo compartilhado com runas contextuais. Ele não ativa o bloqueador de entrada animado do Clack, que encerra com código 0 no Ctrl+C na versão instalada. O Hazforge mantém o controle de cancelamento e rollback com código 130; Clack continua fornecendo os prompts. Comandos e rótulos técnicos mantêm Skills; Runes pertence somente à apresentação. As demais equivalências temáticas são Agents / Master Smiths, Manifest / Anvil, Project / Forge e Developer / Master of the Forge. Tipografia, bordas, runas, paleta, layout responsivo, fallback ASCII e política de cores existentes permanecem preservados.
 
 CI e saída redirecionada recebem resultados técnicos sem prompts ou decoração. Falhas de rede/DNS, timeout, HTTP 403/404/429/5xx, respostas excessivas, JSON/schema inválido, skills desconhecidas e versões indisponíveis geram erros acionáveis em stderr e código não zero. `--debug` preserva causas para diagnóstico; a execução normal omite stacks. Sequências de controle do terminal são removidas da entrada interpolada e dos diagnósticos. Resultados normais usam stdout.
 
@@ -297,7 +320,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.4.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.5.tgz
 ```
 
 Os scripts de teste compilam primeiro para que a integração execute um artefato atualizado. Os testes cobrem saída, consistência de versão, argumentos inválidos, interatividade, cancelamento, política de cores e banners estreitos, sem serviços externos. A cobertura mede imports do código-fonte no processo de testes; os testes do compilado em subprocessos não contribuem para a cobertura do fonte.
@@ -313,7 +336,8 @@ Versões previstas e estado da implementação são informações independentes;
 | `0.0.1`              | Foundation           | Implementado                         |
 | `0.0.2`              | Anvil Manifest       | Implementado                         |
 | `0.0.3`              | Registry Integration | Implementado                         |
-| `0.0.4`              | Skill Manager        | Implementado; versão atual do pacote |
+| `0.0.4`              | Skill Manager        | Implementado                        |
+| `0.0.5`              | Terminal Visual Refinement | Implementado; versão atual do pacote |
 | `0.1.0` (prevista)   | First Public Release | Planejado                            |
 
 ## Contribuição

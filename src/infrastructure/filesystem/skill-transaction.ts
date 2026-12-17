@@ -1,3 +1,5 @@
+import { reportProgress } from '../../domain/operation-progress.js';
+import type { ProgressObserver } from '../../domain/operation-progress.js';
 import { promises as fs } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { join } from 'node:path';
@@ -28,6 +30,7 @@ export function checkCancellation(signal?: AbortSignal): void {
 }
 
 interface Change {
+  id: string;
   directory: string;
   destination: string;
   previous: string;
@@ -52,12 +55,14 @@ export class SkillTransaction {
   constructor(
     readonly root: string,
     readonly signal?: AbortSignal,
+    readonly progress?: ProgressObserver,
   ) {
     this.lock = join(root, '.anvil-operation');
   }
 
   async begin(): Promise<void> {
     checkCancellation(this.signal);
+    reportProgress(this.progress, { stage: 'manifest-read' });
     // Validate before creating the mutex, then read again under the mutex.
     await readAnvilContent(this.root);
     await assertSkillParents(this.root);
@@ -121,6 +126,7 @@ export class SkillTransaction {
     await assertNoCaseConflict(this.root, id);
     const directory = await fs.mkdtemp(join(this.lock, 'change-'));
     const change: Change = {
+      id,
       directory,
       destination: skillDirectory(this.root, id),
       previous: this.content,
@@ -138,6 +144,7 @@ export class SkillTransaction {
         { flag: 'wx', mode: 0o600 },
       );
       if (newTree && content) {
+        reportProgress(this.progress, { stage: 'stage', id });
         await stageSkill(join(directory, 'stage'), newTree, content);
         await verifyLocalSkill(join(directory, 'stage'), newTree);
         await this.ensureParents();
@@ -157,6 +164,10 @@ export class SkillTransaction {
           );
         await verifyLocalSkill(change.destination, oldTree);
         checkCancellation(this.signal);
+        reportProgress(this.progress, {
+          stage: newTree ? 'publish' : 'remove',
+          id,
+        });
         await fs.rename(change.destination, join(directory, 'backup'));
         change.backup = existing;
         await verifyLocalSkill(join(directory, 'backup'), oldTree);
@@ -166,11 +177,16 @@ export class SkillTransaction {
           `Skill directory already exists: ${change.destination}. Existing content was preserved.`,
         );
       checkCancellation(this.signal);
-      if (newTree) await this.publish(change, newTree);
+      if (newTree) {
+        reportProgress(this.progress, { stage: 'publish', id });
+        await this.publish(change, newTree);
+      }
       checkCancellation(this.signal);
       if (change.next !== change.previous) {
         change.manifestAttempted = true;
+        reportProgress(this.progress, { stage: 'manifest-write', id });
         await replaceAnvilContent(this.root, change.previous, change.next);
+        reportProgress(this.progress, { stage: 'manifest-written', id });
       }
       this.content = change.next;
       this.manifest = manifest;
@@ -222,6 +238,7 @@ export class SkillTransaction {
   }
 
   private async revert(change: Change): Promise<void> {
+    reportProgress(this.progress, { stage: 'rollback', id: change.id });
     await this.assertOwned();
     if (change.publishedRoot) {
       const stat = await entryStat(change.destination);
@@ -264,6 +281,7 @@ export class SkillTransaction {
     }
     this.content = change.previous;
     this.manifest = parseAnvil(this.content);
+    reportProgress(this.progress, { stage: 'rolled-back', id: change.id });
   }
 
   private recoveryError(cause: unknown, rollback: unknown): SkillError {
@@ -304,6 +322,7 @@ export class SkillTransaction {
   }
 
   async finish(): Promise<void> {
+    reportProgress(this.progress, { stage: 'finish' });
     checkCancellation(this.signal);
     await this.assertOwned();
     if ((await readAnvilContent(this.root)) !== this.content)

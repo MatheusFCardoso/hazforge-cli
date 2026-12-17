@@ -9,6 +9,13 @@ const fixture = JSON.parse(
   readFileSync(new URL('./skills.json', import.meta.url), 'utf8'),
 );
 const mode = process.env.HAZFORGE_SKILL_FIXTURE;
+const open = fs.open.bind(fs);
+fs.open = async (...args) => {
+  const handle = await open(...args);
+  if (mode === 'cancel-init' && basename(String(args[0])).startsWith('.anvil-'))
+    queueMicrotask(() => process.emit('SIGINT'));
+  return handle;
+};
 const rename = fs.rename.bind(fs);
 let injected = false;
 fs.rename = async (from, to) => {

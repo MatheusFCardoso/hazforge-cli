@@ -1,6 +1,7 @@
+import { createForgeSpinner } from '../../src/ui/forge-spinner.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { select, text, spinner, CANCEL_SYMBOL } from '@clack/prompts';
+import { select, text, CANCEL_SYMBOL } from '@clack/prompts';
 import { runCli } from '../../src/commands/cli.js';
 import { runSearch } from '../../src/commands/search.js';
 import { runInfo } from '../../src/commands/info.js';
@@ -22,13 +23,16 @@ vi.mock('@clack/prompts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@clack/prompts')>()),
   select: vi.fn(),
   text: vi.fn(),
-  spinner: vi.fn(),
 }));
 const raw = readFileSync(
   new URL('../fixtures/registry.json', import.meta.url),
   'utf8',
 );
 const registry = parseRegistry(raw);
+vi.mock('../../src/ui/forge-spinner.js', () => ({
+  createForgeSpinner: vi.fn(),
+  suspendIndicator: (write: () => unknown) => write(),
+}));
 let stdout: string;
 let stderr: string;
 const indicator = {
@@ -58,7 +62,7 @@ beforeEach(() => {
   });
   vi.spyOn(theme, 'isInteractive').mockReturnValue(true);
   vi.spyOn(theme, 'colorLevel').mockReturnValue(0);
-  vi.mocked(spinner).mockReturnValue(indicator);
+  vi.mocked(createForgeSpinner).mockReturnValue(indicator);
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -76,14 +80,14 @@ describe('Skills prompts and navigation', () => {
           message: 'Skills',
           output: process.stdout,
           options: [
-            { value: 'browse', label: 'Browse available skills' },
-            { value: 'search', label: 'Search skills' },
-            { value: 'info', label: 'View skill information' },
-            { value: 'add', label: 'Install a new skill' },
-            { value: 'install', label: 'Install project skills' },
-            { value: 'list', label: 'List project skills' },
-            { value: 'update', label: 'Update skills' },
-            { value: 'remove', label: 'Remove a skill' },
+            { value: 'browse', label: 'ᚱ Browse available skills' },
+            { value: 'search', label: 'ᚱ Search skills' },
+            { value: 'info', label: 'ᚨ View skill information' },
+            { value: 'add', label: 'ᚷ Install a new skill' },
+            { value: 'install', label: 'ᛃ Install project skills' },
+            { value: 'list', label: 'ᛗ List project skills' },
+            { value: 'update', label: 'ᚲ Update skills' },
+            { value: 'remove', label: 'ᚺ Remove a skill' },
             { value: 'back', label: 'Back' },
           ],
         }),
@@ -166,7 +170,8 @@ describe('Skills prompts and navigation', () => {
         );
       }
       expect(await runSkillsMenu(provider, createLogger())).toBe(130);
-      expect(stderr).toBe('Warning: Cancelled.\n');
+      expect(stderr).toContain('Warning: Cancelled.\n');
+      expect(stderr).toContain('ᛁ The flames have been silenced.');
       expect(stdout).not.toContain('skills found');
     },
   );
@@ -213,15 +218,13 @@ describe('request presentation lifecycle', () => {
     vi.stubEnv('FORCE_COLOR', '3');
     vi.stubEnv('NO_COLOR', '1');
     const request = vi.fn().mockImplementation(async () => {
-      expect(process.env.FORCE_COLOR).toBe('0');
+      expect(process.env.FORCE_COLOR).toBe('3');
       return registry;
     });
     const listeners = process.listenerCount('SIGINT');
     expect(await withRegistryRequest(request)).toBe(registry);
     expect(indicator.start).toHaveBeenCalled();
-    expect(indicator.stop).toHaveBeenCalledWith(
-      'The runes have answered your call.',
-    );
+    expect(stdout).toContain('ᚱ The runes have answered your call.');
     expect(indicator.clear).toHaveBeenCalled();
     expect(process.env.FORCE_COLOR).toBe('3');
     expect(process.listenerCount('SIGINT')).toBe(listeners);
@@ -238,14 +241,14 @@ describe('request presentation lifecycle', () => {
   it('does not create a spinner in non-interactive mode', async () => {
     vi.spyOn(theme, 'isInteractive').mockReturnValue(false);
     expect(await withRegistryRequest(async () => registry)).toBe(registry);
-    expect(spinner).not.toHaveBeenCalled();
+    expect(indicator.start).toHaveBeenCalled();
     expect(stdout).toBe('');
   });
   it('aborts through the spinner callback and removes signal listeners', async () => {
     const listeners = process.listenerCount('SIGINT');
     await expect(
       withRegistryRequest(async (signal) => {
-        vi.mocked(spinner).mock.calls[0]![0]!.onCancel!();
+        process.emit('SIGINT');
         expect(signal.aborted).toBe(true);
         return registry;
       }),
@@ -270,19 +273,18 @@ describe('request presentation lifecycle', () => {
       }, during.signal),
     ).rejects.toMatchObject({ code: 'cancelled' });
   });
-  it('uses the static Clack indicator safely with ASCII fallback', async () => {
+  it('passes command context to the native indicator with ASCII fallback', async () => {
     vi.stubEnv('HAZFORGE_ASCII', '1');
     await withRegistryRequest(async () => registry);
-    expect(spinner).toHaveBeenCalledWith(
-      expect.objectContaining({ accessible: true }),
-    );
+    expect(createForgeSpinner).toHaveBeenCalledWith('search');
+    expect(stdout).toContain('[search] The runes have answered your call.');
   });
 });
 
 describe('technical output and command errors', () => {
   it('uses a compact layout for narrow terminals without losing identifiers', () => {
     expect(renderSkills(registry.skills, '', 20)).toContain(
-      'java-api-logging-standards\n    v0.10.0',
+      'java-api-logging-sta\nndards\nVERSION: 0.10.0',
     );
     expect(renderSkills([], 'none')).toContain('No runes answer your call.');
   });

@@ -1,3 +1,4 @@
+import { menuLabel } from './runes.js';
 import { colorLevel } from './theme.js';
 import type { AnvilProject } from '../domain/anvil.js';
 import {
@@ -29,8 +30,8 @@ export async function chooseAction() {
       input: process.stdin,
       output: process.stdout,
       options: [
-        { value: 'init', label: 'Initialize Anvil' },
-        { value: 'skills', label: 'Skills' },
+        { value: 'init', label: menuLabel('Initialize Anvil', 'init') },
+        { value: 'skills', label: menuLabel('Skills', 'list') },
         { value: 'help', label: 'Help' },
         { value: 'about', label: 'About' },
         { value: 'exit', label: 'Exit' },

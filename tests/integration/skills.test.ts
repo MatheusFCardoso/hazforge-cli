@@ -79,6 +79,13 @@ async function manifest() {
 }
 
 describe('compiled skill management with controlled HTTP fixtures', () => {
+  it('cancels manifest creation before publication without files or success output', async () => {
+    const result = await run(['init', '--yes'], 'cancel-init');
+    expect(result.code).toBe(130);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('Cancelled.');
+    expect(await fs.readdir(directory)).toEqual([]);
+  });
   it.each(['add', 'remove', 'update', 'install', 'list'])(
     'documents %s without network or a project',
     async (command) => {

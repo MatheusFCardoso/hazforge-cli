@@ -24,8 +24,8 @@ describe('initial menu', () => {
         expect.objectContaining({
           output: process.stdout,
           options: [
-            { value: 'init', label: 'Initialize Anvil' },
-            { value: 'skills', label: 'Skills' },
+            { value: 'init', label: 'ᛞ Initialize Anvil' },
+            { value: 'skills', label: 'ᛗ Skills' },
             { value: 'help', label: 'Help' },
             { value: 'about', label: 'About' },
             { value: 'exit', label: 'Exit' },

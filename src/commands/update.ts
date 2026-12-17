@@ -9,7 +9,7 @@ export function runUpdate(
   logger: ReturnType<typeof createLogger>,
   directory = process.cwd(),
 ): Promise<number> {
-  return runSkillOperation('update', logger, (signal) =>
-    updateSkills(directory, source, id, signal),
+  return runSkillOperation('update', logger, (signal, progress) =>
+    updateSkills(directory, source, id, signal, progress),
   );
 }

@@ -1,3 +1,4 @@
+import { menuLabel } from './runes.js';
 import { withPromptColors } from './prompts.js';
 import { parseSkillReference } from '../application/get-skill-info.js';
 
@@ -19,14 +20,20 @@ export async function chooseSkillsAction() {
       input: process.stdin,
       output: process.stdout,
       options: [
-        { value: 'browse', label: 'Browse available skills' },
-        { value: 'search', label: 'Search skills' },
-        { value: 'info', label: 'View skill information' },
-        { value: 'add', label: 'Install a new skill' },
-        { value: 'install', label: 'Install project skills' },
-        { value: 'list', label: 'List project skills' },
-        { value: 'update', label: 'Update skills' },
-        { value: 'remove', label: 'Remove a skill' },
+        {
+          value: 'browse',
+          label: menuLabel('Browse available skills', 'search'),
+        },
+        { value: 'search', label: menuLabel('Search skills', 'search') },
+        { value: 'info', label: menuLabel('View skill information', 'info') },
+        { value: 'add', label: menuLabel('Install a new skill', 'add') },
+        {
+          value: 'install',
+          label: menuLabel('Install project skills', 'install'),
+        },
+        { value: 'list', label: menuLabel('List project skills', 'list') },
+        { value: 'update', label: menuLabel('Update skills', 'update') },
+        { value: 'remove', label: menuLabel('Remove a skill', 'remove') },
         { value: 'back', label: 'Back' },
       ],
     });

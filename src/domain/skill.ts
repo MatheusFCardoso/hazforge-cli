@@ -1,3 +1,4 @@
+import type { ProgressObserver } from './operation-progress.js';
 import type { RegistrySource, RegistryVersion } from './registry.js';
 
 export const codexSkillsPath = ['.agents', 'skills'] as const;
@@ -30,6 +31,7 @@ export interface SkillContentSource extends RegistrySource {
     release: RegistryVersion,
     tree: SkillTree,
     signal?: AbortSignal,
+    progress?: ProgressObserver,
   ): Promise<Map<string, Uint8Array>>;
 }
 

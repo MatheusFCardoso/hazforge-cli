@@ -14,6 +14,13 @@ export const identity = {
     gold: '#FFCA79',
     bronze: '#BD783B',
     steel: '#A8A29E',
+    ember: '#DF792E',
+    darkEmber: '#8C3018',
+    ash: '#78716C',
+    success: '#86C99A',
+    error: '#F87171',
+    warning: '#EAB308',
+    cancelled: '#93C5FD',
   },
 } as const;
 
@@ -44,6 +51,12 @@ export function createTheme(level: ColorSupportLevel) {
     border: chalk.hex(identity.palette.bronze),
     metal: chalk.hex(identity.palette.steel),
     gold: chalk.hex(identity.palette.gold),
+    operation: chalk.hex(identity.palette.secondary).bold,
+    success: chalk.hex(identity.palette.success).bold,
+    error: chalk.hex(identity.palette.error).bold,
+    warning: chalk.hex(identity.palette.warning).bold,
+    cancelled: chalk.hex(identity.palette.cancelled).bold,
+    muted: chalk.hex(identity.palette.ash),
   };
 }
 

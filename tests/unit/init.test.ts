@@ -1,3 +1,4 @@
+import { createForgeSpinner } from '../../src/ui/forge-spinner.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,9 +21,15 @@ vi.mock('../../src/infrastructure/filesystem/anvil-repository.js', () => ({
 }));
 vi.mock('../../src/ui/prompts.js', () => ({ promptAnvilProject: vi.fn() }));
 
+vi.mock('../../src/ui/forge-spinner.js', () => ({
+  createForgeSpinner: vi.fn(),
+  suspendIndicator: (write: () => unknown) => write(),
+}));
+const indicator = { start: vi.fn(), message: vi.fn(), clear: vi.fn() };
 let stdout: string;
 let stderr: string;
 beforeEach(() => {
+  vi.mocked(createForgeSpinner).mockReturnValue(indicator);
   vi.mocked(initializeAnvil).mockReset();
   vi.mocked(assertAnvilAbsent).mockReset();
   vi.mocked(promptAnvilProject).mockReset();
@@ -47,11 +54,15 @@ describe('init coordination', () => {
     vi.spyOn(theme, 'isInteractive').mockReturnValue(false);
     expect(await runInit(true, createLogger())).toBe(0);
     expect(promptAnvilProject).not.toHaveBeenCalled();
-    expect(initializeAnvil).toHaveBeenCalledWith(process.cwd(), {
-      name: 'hazforge-cli',
-      version: '0.0.1',
-      description: '',
-    });
+    expect(initializeAnvil).toHaveBeenCalledWith(
+      process.cwd(),
+      {
+        name: 'hazforge-cli',
+        version: '0.0.1',
+        description: '',
+      },
+      expect.any(AbortSignal),
+    );
     expect(stdout).toBe('Success: anvil.json successfully forged.\n');
     expect(stderr).toBe('');
     expect(forge.selectForgeMessage).not.toHaveBeenCalled();
@@ -79,9 +90,13 @@ describe('init coordination', () => {
     const project = { name: 'custom', version: '1.0.0', description: 'Custom' };
     vi.mocked(promptAnvilProject).mockResolvedValueOnce(project);
     expect(await runInit(false, createLogger())).toBe(0);
-    expect(initializeAnvil).toHaveBeenCalledWith(process.cwd(), project);
+    expect(initializeAnvil).toHaveBeenCalledWith(
+      process.cwd(),
+      project,
+      expect.any(AbortSignal),
+    );
     expect(stdout).toBe(
-      `Info: Awaken your anvil\nSuccess: anvil.json successfully forged.\nInfo: ${forge.forgeMessages[1]}\n`,
+      `\nᛞ Awaken your anvil\n\nSuccess: anvil.json successfully forged.\n\nᛞ A new forge has awakened.\n\n\nᛞ ${forge.forgeMessages[1]}\n\n`,
     );
   });
   it('emits neither confirmation nor phrase while persistence is pending', async () => {
@@ -106,16 +121,17 @@ describe('init coordination', () => {
     complete();
     expect(await operation).toBe(0);
     expect(stdout).toBe(
-      `Success: anvil.json successfully forged.\nInfo: ${forge.forgeMessages[1]}\n`,
+      `Success: anvil.json successfully forged.\n\nᛞ A new forge has awakened.\n\n\nᛞ ${forge.forgeMessages[1]}\n\n`,
     );
   });
   it('cancels without invoking the writer and preserves exit code 130', async () => {
     vi.mocked(promptAnvilProject).mockResolvedValueOnce('cancel');
     expect(await runInit(false, createLogger())).toBe(130);
     expect(initializeAnvil).not.toHaveBeenCalled();
-    expect(stdout).toBe('Info: Awaken your anvil\n');
+    expect(stdout).toBe('\nᛞ Awaken your anvil\n\n');
     expect(forge.selectForgeMessage).not.toHaveBeenCalled();
-    expect(stderr).toBe('Warning: Cancelled.\n');
+    expect(stderr).toContain('Warning: Cancelled.\n');
+    expect(stderr).toContain('ᛁ The flames have been silenced.');
   });
   it('propagates write errors to the central boundary without success output', async () => {
     vi.mocked(initializeAnvil).mockRejectedValueOnce(
@@ -128,4 +144,22 @@ describe('init coordination', () => {
     expect(stderr).toContain('Debug: Creating anvil.json');
     expect(forge.selectForgeMessage).not.toHaveBeenCalled();
   });
+});
+
+it('stops the write indicator and removes its SIGINT listener when creation is cancelled', async () => {
+  const { RegistryError } = await import('../../src/domain/registry.js');
+  const listeners = process.listenerCount('SIGINT');
+  vi.mocked(initializeAnvil).mockImplementationOnce(
+    async (_directory, _project, signal) => {
+      process.emit('SIGINT');
+      expect(signal?.aborted).toBe(true);
+      throw new RegistryError('cancelled', 'Cancelled.');
+    },
+  );
+  expect(await runInit(true, createLogger())).toBe(130);
+  expect(stdout).not.toContain('Success:');
+  expect(stdout).not.toContain('A new forge has awakened.');
+  expect(stderr).toContain('The flames have been silenced.');
+  expect(indicator.clear).toHaveBeenCalled();
+  expect(process.listenerCount('SIGINT')).toBe(listeners);
 });

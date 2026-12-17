@@ -1,8 +1,9 @@
+import { createForgeSpinner } from '../../src/ui/forge-spinner.js';
 import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CANCEL_SYMBOL, confirm, select, spinner } from '@clack/prompts';
+import { CANCEL_SYMBOL, confirm, select } from '@clack/prompts';
 import { runManagementMenuAction } from '../../src/commands/manage-skills-menu.js';
 import { runSkillsMenu } from '../../src/commands/skills-menu.js';
 import { runSkillOperation } from '../../src/ui/skill-operation.js';
@@ -17,7 +18,10 @@ vi.mock('@clack/prompts', async (original) => ({
   ...(await original<typeof import('@clack/prompts')>()),
   select: vi.fn(),
   confirm: vi.fn(),
-  spinner: vi.fn(),
+}));
+vi.mock('../../src/ui/forge-spinner.js', () => ({
+  createForgeSpinner: vi.fn(),
+  suspendIndicator: (write: () => unknown) => write(),
 }));
 let directory: string;
 let stdout: string;
@@ -57,7 +61,7 @@ beforeEach(async () => {
   });
   vi.spyOn(theme, 'isInteractive').mockReturnValue(true);
   vi.spyOn(theme, 'colorLevel').mockReturnValue(0);
-  vi.mocked(spinner).mockReturnValue(indicator);
+  vi.mocked(createForgeSpinner).mockReturnValue(indicator);
 });
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -223,6 +227,49 @@ describe('operation indicators and result channels', () => {
     expect(stdout).toContain('1 not found');
     expect(stderr).toContain('Unknown skill');
     expect(stdout).not.toMatch(/rune|reforged/);
-    expect(spinner).not.toHaveBeenCalled();
+    expect(stdout).not.toContain(String.fromCharCode(27));
   });
+});
+
+it('reports confirmed per-skill recovery and retained writes without an overall success on partial failure', async () => {
+  expect(
+    await runSkillOperation(
+      'install',
+      createLogger(),
+      async (_signal, progress) => {
+        progress({ stage: 'manifest-written', id: 'rune-one' });
+        progress({ stage: 'rolled-back', id: 'rune-one' });
+        progress({ stage: 'resolve', id: 'rune-two', index: 2, total: 2 });
+        progress({ stage: 'manifest-written', id: 'rune-two' });
+        return [
+          {
+            id: 'rune-one',
+            status: 'failed',
+            error: new Error('Write failed'),
+          },
+          { id: 'rune-two', status: 'installed', version: '0.1.0' },
+        ];
+      },
+    ),
+  ).toBe(1);
+  expect(stderr).toContain('rune-one: previous state restored.');
+  expect(stdout).toContain('Anvil Manifest updated.');
+  expect(stdout).toContain('1 installed');
+  expect(stdout).not.toContain('The ancient runes have been restored.');
+  expect(indicator.message).toHaveBeenCalledWith(
+    expect.stringContaining('[2/2]'),
+  );
+});
+
+it('does not confirm a manifest write that was reverted before an operation failure', async () => {
+  await expect(
+    runSkillOperation('add', createLogger(), async (_signal, progress) => {
+      progress({ stage: 'manifest-written', id: 'rune-one' });
+      progress({ stage: 'rolled-back', id: 'rune-one' });
+      throw new Error('Installation failed');
+    }),
+  ).rejects.toThrow('Installation failed');
+  expect(stderr).toContain('previous state restored.');
+  expect(stdout).toBe('');
+  expect(indicator.clear).toHaveBeenCalled();
 });

@@ -12,7 +12,7 @@ The CLI already provides the Anvil Manifest, official registry search and inform
 
 Support for other agents, global skill installation and `anvil.lock` remain planned.
 
-The current package version is `0.0.4`. No official release has been published yet.
+The current package version is `0.0.5`. No official release has been published yet.
 
 ## Stack and requirements
 
@@ -46,16 +46,16 @@ cd hazforge-cli
 npm ci
 npm run build
 npm run pack:release
-npm install -g ./artifacts/hazforge-cli-0.0.4.tgz
+npm install -g ./artifacts/hazforge-cli-0.0.5.tgz
 hazforge --version
 ```
 
 The archive includes the compiled executable. Installing it requires runtime dependencies, but no TypeScript compiler or tsdown. Global installation changes your npm prefix; automated checks use a temporary prefix instead.
 
-The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.4`, the intended installation command is:
+The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.5`, the intended installation command is:
 
 ```bash
-npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.4/hazforge-cli-0.0.4.tgz
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.5/hazforge-cli-0.0.5.tgz
 ```
 
 Until publication, use the local archive workflow above. Download the archive and its `.sha256` sidecar to verify integrity before installation; see the [release guide](docs/releases.md) for Linux, macOS and PowerShell examples. To uninstall:
@@ -100,7 +100,7 @@ The interactive startup banner uses the bundled FIGlet **The Edge** font, a bron
 
 The full composition occupies 57 columns. Smaller terminals receive a compact framed title when it fits, then wrapped plain text. Width is checked before each menu prompt; the header is redrawn when width changes. Clack handles resizing while a prompt is active. Colors respect `NO_COLOR`, including when `FORCE_COLOR` is set. Without interactive stdin/stdout, in CI, or with `TERM=dumb`, there is no menu or decorative banner. Help and version output remain undecorated.
 
-Unicode glyph coverage and cell widths depend on your terminal and font. If blocks, runes or borders render incorrectly, set `HAZFORGE_ASCII=1` to replace banner lettering and ornaments with ASCII. This controls banner decoration; Clack retains its own prompt symbols. `NO_COLOR` disables colors independently and does not disable Unicode. Supported targets include Windows Terminal/PowerShell, macOS Terminal, Linux terminals and the VS Code integrated terminal; glyph rendering still requires visual verification in each environment.
+Unicode glyph coverage and cell widths depend on your terminal and font. If blocks, runes or borders render incorrectly, set `HAZFORGE_ASCII=1` to replace banner lettering, runes, menu decorations and loading frames with ASCII. Clack retains its own prompt symbols. `NO_COLOR` disables colors independently and does not disable Unicode. Supported targets include Windows Terminal/PowerShell, macOS Terminal, Linux terminals and the VS Code integrated terminal; glyph rendering still requires visual verification in each environment.
 
 ```bash
 # macOS / Linux
@@ -114,14 +114,16 @@ $env:HAZFORGE_ASCII = '1'
 hazforge
 ```
 
-Interactive initialization opens with `Info: Awaken your anvil`, preserving the project name, version and description prompts. After successful persistence:
+Interactive initialization opens with **ᛞ Awaken your anvil**, preserving the project name, version and description prompts. After successful persistence:
 
 ```text
 Success: anvil.json successfully forged.
-Info: Every legend begins with a single strike.
+
+ᛞ A new forge has awakened.
+ᛞ Every legend begins with a single strike.
 ```
 
-The second line varies between short forge phrases only in interactive terminals. CI and redirected output receive exactly the technical confirmation, without random phrases. Failed or cancelled operations never emit a success message. Cursor-control sequences in interactive prompts are distinct from colors.
+The final phrase varies only in interactive terminals. Thematic messages use bold contextual styles without technical logging prefixes. CI and redirected output receive exactly the technical confirmation, without random phrases. Failed or cancelled operations never emit a success message. Cursor-control sequences in interactive prompts are distinct from colors.
 
 Monochrome startup preview:
 
@@ -138,9 +140,30 @@ Monochrome startup preview:
 ║        ▀                                              ║
 ║                                                       ║
 ║           Forge your development workflow.            ║
-║                        v0.0.4                         ║
+║                        v0.0.5                         ║
 ╚═══════════════════════════════════════════════════════╝
 ```
+
+### Operation presentation
+
+Command runes remain fixed while loading frames animate: `init` ᛞ, `search` ᚱ, `info` ᚨ, `add` ᚷ, `update` ᚲ, `remove` ᚺ, `install` ᛃ and `list` ᛗ. These are artistic associations inspired by Elder Futhark. Generic success uses ᚹ; errors use ᚾ, warnings ᚦ and cancellations ᛁ. ASCII mode substitutes command names and state markers.
+
+The theme retains the original identity colors and adds ember `#DF792E`, dark ember `#8C3018`, ash `#78716C`, success `#86C99A`, error `#F87171`, warning `#EAB308` and cancellation `#93C5FD`. Labels and symbols communicate states independently of color. Thematic messages complement the centralized technical logger; diagnostics and error causes remain available with `--debug`.
+
+Loading messages follow real registry, version resolution, download, validation, local verification, publication, manifest persistence and recovery stages. The rune stays stationary beside a frame updated every 100 ms; no artificial delays or percentages are introduced. File counts include downloaded, hash-validated files. Batch counts identify the current/processed skill out of the actual total; processed changes remain reversible until the batch commit boundary. Final confirmations appear only after transaction completion. A partial failure retains the existing successful changes and nonzero exit code, with no overall thematic success. Manifest confirmation appears only when a write actually completed and was retained.
+
+```text
+ᚷ ⠋ docker-best-practices: Downloading skill files... (4/19 files)
+ᚷ ⠙ docker-best-practices: Engraving the Anvil Manifest...
+
+Success: docker-best-practices@0.1.0 installed.
+Success: Anvil Manifest updated.
+
+ᚷ A new rune has been engraved into your anvil.
+```
+
+The first two lines illustrate successive states of one loading line. Cancellation immediately stops its animation; recovery messages report only confirmed restoration. Timers/listeners are released and the cursor restored on completion or failure. Initialization can be cancelled before manifest publication; a manifest already published is a completed creation and is preserved. Listings use aligned headers, highlighted IDs/versions and structural status colors, falling back to wrapped records in narrow terminals. No animation, cursor rewriting or thematic decoration is emitted in non-interactive execution.
+
 
 ## Anvil Manifest
 
@@ -201,7 +224,7 @@ The catalog's validator checks Git objects, ancestry, skill files and immutable 
 
 Description lookup adds one HTTPS request on the first inspection of a release. Each request retains the 10-second timeout, 1 MiB response limit, TLS validation, redirect rejection and cancellation; registry and metadata requests each have their own timeout. Successful descriptions are cached only in memory by commit and historical path; failures can be retried. YAML frontmatter is limited to 16 KiB and descriptions to 8,192 characters. Duplicate keys, aliases, unsupported tags and invalid/empty descriptions are rejected. The `yaml` runtime dependency handles quoted, folded and literal YAML values; Zod validates the description. No Markdown is rendered or executed. Description text is sanitized and wrapped for the terminal. If metadata is unavailable, the command displays `Description: Unavailable`, emits a warning on stderr and returns the registry information with code 0. `--debug` includes the cause. User cancellation still returns 130 and produces no partial info output. Search never fetches skill files.
 
-In the main menu, **Skills** offers **Browse available skills**, **Search skills**, **View skill information**, **Install a new skill**, **Install project skills**, **List project skills**, **Update skills**, **Remove a skill** and **Back**. Back returns to the main menu. Operational errors keep the submenu available for another choice. Cancellation exits with code 130, including during HTTP requests. Interactive requests show a static Clack loading indicator and contextual Rune messages. Static mode avoids the installed Clack version’s animated input blocker exiting with code 0 on Ctrl+C; cancellation remains controlled by Hazforge with code 130. Technical commands and labels retain the term Skills; Runes are presentation vocabulary only. Other thematic equivalents are Agents / Master Smiths, Manifest / Anvil, Project / Forge and Developer / Master of the Forge. Existing typography, borders, runes, palette, responsive layout, ASCII fallback and color policy remain unchanged.
+In the main menu, **Skills** offers **Browse available skills**, **Search skills**, **View skill information**, **Install a new skill**, **Install project skills**, **List project skills**, **Update skills**, **Remove a skill** and **Back**. Back returns to the main menu. Operational errors keep the submenu available for another choice. Cancellation exits with code 130, including during HTTP requests. Interactive requests use a shared native loading indicator with contextual runes. It does not activate Clack’s animated input blocker, which exits with code 0 on Ctrl+C in the installed version. Hazforge retains cancellation and rollback control with code 130; Clack continues to provide prompts. Technical commands and labels retain the term Skills; Runes are presentation vocabulary only. Other thematic equivalents are Agents / Master Smiths, Manifest / Anvil, Project / Forge and Developer / Master of the Forge. Existing typography, borders, runes, palette, responsive layout, ASCII fallback and color policy remain unchanged.
 
 CI and redirected output contain technical results without prompts or decoration. Network/DNS failures, timeout, HTTP 403/404/429/5xx, oversized responses, invalid JSON/schema, unknown skills and unavailable versions produce actionable errors on stderr and a nonzero exit code. `--debug` retains diagnostic causes; ordinary execution omits stacks. Terminal control sequences are removed from interpolated user input and diagnostics. Normal results use stdout.
 
@@ -297,7 +320,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.4.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.5.tgz
 ```
 
 Test scripts build first so integration tests execute a current artifact. Tests cover output, version consistency, invalid arguments, interactivity, cancellation, color policy, and narrow banners without external network services. Coverage measures source imports in the test process; compiled subprocess tests do not contribute source coverage.
@@ -313,7 +336,8 @@ Version targets and implementation status are separate; this table does not repr
 | `0.0.1`           | Foundation           | Implemented                          |
 | `0.0.2`           | Anvil Manifest       | Implemented                          |
 | `0.0.3`           | Registry Integration | Implemented                          |
-| `0.0.4`           | Skill Manager        | Implemented; current package version |
+| `0.0.4`           | Skill Manager        | Implemented                         |
+| `0.0.5`           | Terminal Visual Refinement | Implemented; current package version |
 | `0.1.0` (target)  | First Public Release | Planned                              |
 
 ## Contributing

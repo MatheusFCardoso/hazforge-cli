@@ -9,7 +9,7 @@ export function runAdd(
   logger: ReturnType<typeof createLogger>,
   directory = process.cwd(),
 ): Promise<number> {
-  return runSkillOperation('add', logger, (signal) =>
-    addSkill(directory, reference, source, signal),
+  return runSkillOperation('add', logger, (signal, progress) =>
+    addSkill(directory, reference, source, signal, progress),
   );
 }
