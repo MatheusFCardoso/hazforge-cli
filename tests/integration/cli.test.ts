@@ -47,7 +47,8 @@ describe('compiled executable', () => {
     expect(result.stdout).toContain('--help');
     expect(result.stdout).toContain('--version');
     expect(result.stdout).toMatch(/\binit\b/);
-    expect(result.stdout).not.toMatch(/\b(install|update|remove)\b/);
+    for (const command of ['add', 'install', 'update', 'remove', 'list'])
+      expect(result.stdout).toMatch(new RegExp(`\\b${command}\\b`));
     expect(result.stderr).toBe('');
   });
 

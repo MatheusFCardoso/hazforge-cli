@@ -6,6 +6,15 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Operation/state-specific runes, bold contextual forge messages independent of technical logging, and semantic status colors with ASCII alternatives.
+- Native cancellable loading indicators driven by real skill/manifest/recovery events and verified-file/batch counters, without artificial delays or Clack's animated input blocker.
+- Responsive skill tables, decorated menu options, lifecycle/progress regression tests and bilingual terminal documentation.
+
+- Project-local Codex skill management through `add <skill[@version]>`, `remove <skill>`, `update [skill]`, `install` and offline `list`, with equivalent interactive Skills actions and confirmations.
+- Immutable Git tree/file downloads preserving complete skill resources, binary bytes and executable modes, with bounded HTTP requests, metadata/blob validation and portable path protection; no additional dependencies.
+- Local modification and unmanaged skill protection, temporary project mutex, staged publication, atomic manifest replacement, per-skill failure recovery and whole-batch cancellation rollback without a persistent lockfile.
+- Deterministic content, transaction, menu and compiled CLI tests, expanded isolated installed-package checks and equivalent English/Portuguese management and recovery documentation.
+
 - Version-specific skill descriptions from immutable SKILL.md YAML frontmatter in `info` and the Skills menu, with bounded retrieval, in-memory reuse, safe wrapping and nonfatal metadata warnings; adds the `yaml` runtime parser.
 
 - Read-only official registry v1 discovery through `hazforge search [term]` and `hazforge info <skill[@version]>`, with immutable release references and exact historical version selection.
@@ -32,6 +41,10 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Fixed
 
+- Made the skill installation test independent of filesystem directory enumeration order while preserving exact content assertions across platforms.
+
+- Aligned English/Portuguese status, architecture, roadmap and security documentation with the locally implemented Codex Skill Manager, separating available features from planned work and keeping package version `0.0.3`, the proposed `0.0.4` milestone and official release publication distinct.
+
 - Use a file URL for the registry test preload so Node's ESM loader works on Windows as well as macOS and Linux.
 
 - Excluded Markdown documents from Prettier checks; documents remain tracked and other file types remain subject to formatting and lint.
@@ -43,6 +56,12 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Documented compiled archive installation as the preferred alternative to affected npm global Git preparation flows.
 
 ### Changed
+
+- Updated the CLI package and root lockfile versions to `0.0.5` with owner approval for Terminal Visual Refinement; synchronized current documentation and archive examples without creating an official release.
+
+- Ignore repository-local `.agents/` resources in Git, retaining the existing `anvil.json` ignore rule.
+
+- Updated the CLI package and lockfile version to `0.0.4` with explicit owner approval for Skill Manager; synchronized current documentation and package examples without creating an official release.
 
 - Updated the CLI package version to `0.0.3` with explicit owner approval for Registry Integration; registry/Anvil schema versions and project/skill versions remain independent.
 

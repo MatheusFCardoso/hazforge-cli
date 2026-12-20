@@ -36,6 +36,8 @@ Use modular architecture inspired by Clean Architecture, without unnecessary abs
 - Keep forge ornaments and thematic messages in UI modules; support `HAZFORGE_ASCII=1` for ASCII banner decoration and suppress decoration in non-interactive execution.
 - Respect `NO_COLOR`, terminal color support, current terminal width, resizing and Windows/Linux/macOS compatibility.
 - Never show decorative banners or request input in non-interactive execution. Commands requiring interaction must explain their non-interactive alternative.
+- Keep thematic messages independent of technical logging; centralize operation/state runes and semantic styles in UI modules. ASCII mode also covers operation decorations and loading frames.
+- Drive loading indicators from presentation-neutral operation events, never fabricated stages or delays. Clear timers/listeners and restore the cursor on completion, failure or cancellation; final success follows the transaction commit boundary.
 - Reuse the centralized logger and severity levels. Normal messages use stdout; warnings, errors and diagnostics use stderr.
 - Preserve opt-in `--debug` and the centralized executable error boundary. Do not show unnecessary stacks by default; retain error causes for diagnostics.
 - Success uses exit code 0, failures a nonzero code and interactive cancellation 130.

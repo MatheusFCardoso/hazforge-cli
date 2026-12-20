@@ -36,7 +36,7 @@ describe('CLI orchestration', () => {
     expect(await runCli([])).toBe(0);
     expect(stdout).toContain('Forge your development workflow.');
     expect(stdout).toContain('Usage: hazforge');
-    expect(stdout).toContain('skill management is not available yet');
+    expect(stdout).toContain('Project-local Codex skill management');
     expect(stdout).toContain('The forge rests. Your next legend awaits.');
     expect(chooseAction).toHaveBeenCalledTimes(3);
     expect(stderr).toBe('');
@@ -45,7 +45,8 @@ describe('CLI orchestration', () => {
   it('handles prompt cancellation with exit code 130', async () => {
     vi.mocked(chooseAction).mockResolvedValueOnce('cancel');
     expect(await runCli([])).toBe(130);
-    expect(stderr).toBe('Warning: Cancelled.\n');
+    expect(stderr).toContain('Warning: Cancelled.\n');
+    expect(stderr).toContain('ᛁ The flames have been silenced.');
   });
 
   it('never opens a menu in non-interactive mode', async () => {

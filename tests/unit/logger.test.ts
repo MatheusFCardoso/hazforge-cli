@@ -19,6 +19,23 @@ beforeEach(() => {
 });
 
 describe('application logging', () => {
+  it('retains both operation and rollback diagnostics from aggregate failures', () => {
+    const operation = new Error('Manifest write failed.');
+    const rollback = new Error('Backup restoration failed.');
+    const aggregate = new AggregateError(
+      [operation, rollback],
+      'Recovery failed.',
+    );
+    operation.cause = aggregate;
+    createLogger(true).debug(
+      'Recovery details.',
+      new Error('Inspect recovery files.', { cause: aggregate }),
+    );
+    expect(stderr).toContain('Manifest write failed.');
+    expect(stderr).toContain('Backup restoration failed.');
+    expect(stderr.split('Error: Manifest write failed.')).toHaveLength(2);
+    expect(stdout).toBe('');
+  });
   it('routes normal output and diagnostics to their respective streams', () => {
     const logger = createLogger();
     logger.info('Ready.');

@@ -1,3 +1,7 @@
+import { RegistryError } from '../domain/registry.js';
+import { createForgeSpinner } from '../ui/forge-spinner.js';
+import { forgeMessage, forgeState } from '../ui/forge-message.js';
+import { operationMessages } from '../ui/forge-messages.js';
 import {
   defaultAnvilProject,
   initializeAnvil,
@@ -21,15 +25,38 @@ export async function runInit(
   const directory = process.cwd();
   await assertAnvilAbsent(directory);
   const defaults = defaultAnvilProject(directory);
-  if (!yes) logger.info('Awaken your anvil');
+  if (!yes) forgeMessage('Awaken your anvil', 'init');
   const project = yes ? defaults : await promptAnvilProject(defaults);
   if (project === 'cancel') {
     logger.warning('Cancelled.');
+    forgeState('cancelled');
     return 130;
   }
   logger.debug('Creating anvil.json in the current directory.');
-  await initializeAnvil(directory, project);
+  const indicator = createForgeSpinner('init');
+  const controller = new AbortController();
+  const cancel = () => {
+    controller.abort();
+    indicator.clear();
+  };
+  process.on('SIGINT', cancel);
+  try {
+    indicator.start('Forging the Anvil Manifest...');
+    await initializeAnvil(directory, project, controller.signal);
+  } catch (error) {
+    if (!(error instanceof RegistryError) || error.code !== 'cancelled')
+      throw error;
+    logger.warning('Cancelled.');
+    forgeState('cancelled');
+    return 130;
+  } finally {
+    process.removeListener('SIGINT', cancel);
+    indicator.clear();
+  }
   logger.success('anvil.json successfully forged.');
-  if (interactive) logger.info(selectForgeMessage());
+  if (interactive) {
+    forgeMessage(operationMessages.init, 'init', 'success');
+    forgeMessage(selectForgeMessage(), 'init', 'success');
+  }
   return 0;
 }
