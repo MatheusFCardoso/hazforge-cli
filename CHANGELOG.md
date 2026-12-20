@@ -41,6 +41,8 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Fixed
 
+- Made the skill installation test independent of filesystem directory enumeration order while preserving exact content assertions across platforms.
+
 - Aligned English/Portuguese status, architecture, roadmap and security documentation with the locally implemented Codex Skill Manager, separating available features from planned work and keeping package version `0.0.3`, the proposed `0.0.4` milestone and official release publication distinct.
 
 - Use a file URL for the registry test preload so Node's ESM loader works on Windows as well as macOS and Linux.

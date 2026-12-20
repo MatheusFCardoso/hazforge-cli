@@ -72,7 +72,7 @@ describe('project-local skill use cases', () => {
     expect(await fs.readFile(join(path(), 'assets/data.bin'))).toEqual(
       Buffer.from([0, 255, 128, 1, 13, 10]),
     );
-    expect(await fs.readdir(path())).toEqual([
+    expect((await fs.readdir(path())).sort()).toEqual([
       'SKILL.md',
       'agents',
       'assets',
