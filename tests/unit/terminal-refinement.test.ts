@@ -171,11 +171,10 @@ describe('thematic presentation and real progress', () => {
       ],
       18,
     );
-    expect(result).toContain('STATUS: Missing');
-    expect(result).toContain('1 missing.');
-    expect(result.replace(/\s/g, '')).toContain(
-      '/tmp/a-long-project/.agents/skills/rune-one',
-    );
+    expect(result.replace(/\s/g, '')).toContain('STATUS:○Missing');
+    expect(result.replace(/\s/g, '')).toContain('1declared·1missing');
+    expect(result.replace(/\s/g, '')).toContain('Location:.agents/skills');
+    expect(result).not.toContain('/tmp/a-long-project');
     expect(result.split('\n').every((line) => [...line].length <= 18)).toBe(
       true,
     );

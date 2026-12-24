@@ -1,3 +1,4 @@
+import type { LocalSkillStatus } from '../domain/skill.js';
 import { useAscii } from './theme.js';
 // Decorative Elder Futhark characters; this composition is not a translation.
 export function forgeOrnament(ascii: boolean): string {
@@ -33,6 +34,33 @@ export function stateRune(state: ForgeState, ascii: boolean): string {
   return ascii
     ? { success: '[+]', error: '[!]', warning: '[?]', cancelled: '[-]' }[state]
     : stateRunes[state];
+}
+
+// Installation states keep their textual label; symbols only complement it.
+export const statusSymbols: Record<
+  LocalSkillStatus,
+  { unicode: string; ascii: string }
+> = {
+  Present: { unicode: '●', ascii: '[+]' },
+  Missing: { unicode: '○', ascii: '[ ]' },
+  Unmanaged: { unicode: '◇', ascii: '[?]' },
+  Invalid: { unicode: '✗', ascii: '[!]' },
+};
+export function statusSymbol(status: LocalSkillStatus, ascii: boolean): string {
+  return statusSymbols[status][ascii ? 'ascii' : 'unicode'];
+}
+
+export const presentationSymbols = {
+  success: { unicode: '✓', ascii: '[+]' },
+  action: { unicode: '→', ascii: '->' },
+  separator: { unicode: '·', ascii: '-' },
+} as const;
+export type PresentationSymbol = keyof typeof presentationSymbols;
+export function presentationSymbol(
+  symbol: PresentationSymbol,
+  ascii: boolean,
+): string {
+  return presentationSymbols[symbol][ascii ? 'ascii' : 'unicode'];
 }
 
 export function menuLabel(label: string, operation: ForgeOperation): string {

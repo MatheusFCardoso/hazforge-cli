@@ -1,4 +1,5 @@
 import { RegistryError } from '../domain/registry.js';
+import { countSkillResults, renderSkillResults } from './skills-output.js';
 import type { SkillResult } from '../domain/skill.js';
 import type { createLogger } from './logger.js';
 import { skillManagementMessages } from './forge-messages.js';
@@ -66,7 +67,7 @@ export async function runSkillOperation(
           `${result.id}: ${result.error?.message ?? 'Skill operation failed.'}`,
         );
         logger.debug(`Skill ${action} failed.`, result.error);
-      } else {
+      } else if (!interactive) {
         const version = result.version ? `@${result.version}` : '';
         const previous = result.previousVersion
           ? ` (previously ${result.previousVersion})`
@@ -80,27 +81,18 @@ export async function runSkillOperation(
         logger.success(`${result.id}${version} ${status}${previous}.`);
       }
     }
-    if (written.size) logger.success('Anvil Manifest updated.');
-    if (action === 'install' || action === 'update') {
-      const changed = results.filter((result) =>
-        ['installed', 'updated'].includes(result.status),
-      ).length;
-      const unchanged = results.filter((result) =>
-        ['present', 'up-to-date'].includes(result.status),
-      ).length;
-      const notFound = results.filter(
-        (result) =>
-          result.error instanceof RegistryError &&
-          result.error.message.startsWith('Unknown skill'),
-      ).length;
-      const failed = results.filter(
-        (result) => result.status === 'failed',
-      ).length;
-      logger.info(
-        results.length
-          ? `${changed} ${action === 'install' ? 'installed' : 'updated'}, ${unchanged} unchanged, ${notFound} not found, ${failed - notFound} failed.`
-          : `No declared skills to ${action}.`,
-      );
+    if (interactive && results.length)
+      process.stdout.write(renderSkillResults(results, written.size > 0));
+    else {
+      if (written.size) logger.success('Anvil Manifest updated.');
+      if (action === 'install' || action === 'update') {
+        const counts = countSkillResults(results);
+        logger.info(
+          results.length
+            ? `${counts.installed + counts.updated} ${action === 'install' ? 'installed' : 'updated'}, ${counts.unchanged} unchanged, ${counts.notFound} not found, ${counts.failed} failed.`
+            : `No declared skills to ${action}.`,
+        );
+      }
     }
     const failed = results.some((result) => result.status === 'failed');
     if (interactive && !failed && results.length) {

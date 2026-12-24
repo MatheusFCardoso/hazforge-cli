@@ -13,7 +13,6 @@ export const registryMessages = {
   enter: 'Ancient runes hold the knowledge to shape your forge.',
   retrieving: 'Unveiling the ancient runes...',
   retrieved: 'The runes have answered your call.',
-  info: 'Every rune carries the wisdom of its creator.',
   empty: 'No runes answer your call.',
 } as const;
 

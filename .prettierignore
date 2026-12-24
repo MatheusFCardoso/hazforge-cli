@@ -4,3 +4,6 @@ coverage/
 package-lock.json
 artifacts/
 **/*.md
+# Local editor-extension runtime state, self-ignored by nested .gitignore files.
+.github/modernize/
+.ui5-tools/

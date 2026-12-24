@@ -80,9 +80,11 @@ describe('interactive skill management', () => {
         0,
       );
       expect(stdout).toContain(
-        `rune-one@${version === 'latest' ? '0.2.0' : version} installed`,
+        `  ✓ rune-one  ${version === 'latest' ? '0.2.0' : version}  installed\n\n  1 installed · Anvil Manifest updated.\n`,
       );
-      expect(stdout).toContain('A new rune has been engraved');
+      expect(stdout.indexOf('Anvil Manifest updated.')).toBeLessThan(
+        stdout.indexOf('A new rune has been engraved'),
+      );
       expect(confirm).toHaveBeenCalledWith(
         expect.objectContaining({ initialValue: false }),
       );

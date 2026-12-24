@@ -1,0 +1,317 @@
+{
+  "plain--init": {
+    "stdout": "Success: anvil.json successfully forged.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--init-noyes": {
+    "stdout": "",
+    "stderr": "Error: Interactive initialization requires a terminal. Run hazforge init --yes to use defaults.\n",
+    "exit": 1
+  },
+  "plain--search-all": {
+    "stdout": "Skills\n\n  another-skill    v2.0.0\n  java-api-logging-standards    v0.10.0\n\n2 skills found.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--search-term": {
+    "stdout": "Skills\n\n  java-api-logging-standards    v0.10.0\n\n1 skill found.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--search-none": {
+    "stdout": "No skills found matching \"zzz\".\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--search-empty": {
+    "stdout": "No skills are currently published.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--search-network": {
+    "stdout": "",
+    "stderr": "Error: Unable to reach the official registry. Check your connection, DNS and proxy settings, then try again.\n",
+    "exit": 1
+  },
+  "plain--search-cancel": {
+    "stdout": "",
+    "stderr": "Warning: Cancelled.\n",
+    "exit": 130
+  },
+  "plain--info-latest": {
+    "stdout": "Skill Information\n\n  ID: java-api-logging-standards\n  Description:\n    Current logging guidance from version 0.10.0.\n  Latest version: 0.10.0\n  Selected version: 0.10.0\n  Available versions:\n    - 0.10.0\n    - 0.9.0\n    - 0.1.0\n\n  Commit: cccccccccccccccccccccccccccccccccccccccc\n  Path: java-api-logging-standards\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--info-historical": {
+    "stdout": "Skill Information\n\n  ID: java-api-logging-standards\n  Description:\n    Logging guidance from version 0.9.0.\n  Latest version: 0.10.0\n  Selected version: 0.9.0\n  Available versions:\n    - 0.10.0\n    - 0.9.0\n    - 0.1.0\n\n  Commit: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\n  Path: java-api-logging-standards\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--info-meta-missing": {
+    "stdout": "Skill Information\n\n  ID: java-api-logging-standards\n  Description: Unavailable\n  Latest version: 0.10.0\n  Selected version: 0.10.0\n  Available versions:\n    - 0.10.0\n    - 0.9.0\n    - 0.1.0\n\n  Commit: cccccccccccccccccccccccccccccccccccccccc\n  Path: java-api-logging-standards\n",
+    "stderr": "Warning: Skill description unavailable. Skill metadata request failed (HTTP 404). The selected SKILL.md was not found. Contact the skill publisher. Registry information is still available.\n",
+    "exit": 0
+  },
+  "plain--info-unknown": {
+    "stdout": "",
+    "stderr": "Error: Unknown skill \"nope\". Run hazforge search to list available skills.\n",
+    "exit": 1
+  },
+  "plain--info-bad-ref": {
+    "stdout": "",
+    "stderr": "Error: Use a skill ID or skill@X.Y.Z with an exact stable version.\n",
+    "exit": 1
+  },
+  "plain--list-empty": {
+    "stdout": "Skills\n\n\n0 declared skills.\n0 present.\n0 missing.\n0 unmanaged.\n0 invalid.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--list-nomanifest": {
+    "stdout": "",
+    "stderr": "Error: Anvil Manifest not found.Run 'hazforge init' to initialize your project.\n",
+    "exit": 1
+  },
+  "plain--list-states": {
+    "stdout": "Skills\n\nlocal-only  -  Unmanaged\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}local-only\nmissing  0.1.0  Missing\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}missing\nrune-one  0.2.0  Present\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}rune-one\n\n2 declared skills.\n1 present.\n1 missing.\n1 unmanaged.\n0 invalid.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--add": {
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--add-historical": {
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--add-present": {
+    "stdout": "Success: rune-one@0.2.0 already installed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--add-unmanaged": {
+    "stdout": "",
+    "stderr": "Error: Unmanaged skill conflict: {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}rune-one. Existing content was preserved; automatic adoption is unsupported.\n",
+    "exit": 1
+  },
+  "plain--add-badversion": {
+    "stdout": "",
+    "stderr": "Error: Unknown version \"99.0.0\" for skill \"rune-one\". Run hazforge info rune-one to list published versions.\n",
+    "exit": 1
+  },
+  "plain--add-corrupt": {
+    "stdout": "",
+    "stderr": "Error: Skill file response exceeds the allowed size. Contact the registry publisher.\n",
+    "exit": 1
+  },
+  "plain--add-manifest-write": {
+    "stdout": "",
+    "stderr": "Warning: rune-one: previous state restored.\nError: Fixture manifest write denied Insufficient permissions. Check project access and open files.\n",
+    "exit": 1
+  },
+  "plain--add-cancel-commit": {
+    "stdout": "",
+    "stderr": "Warning: rune-one: previous state restored.\nWarning: Cancelled. Changes from this operation were rolled back.\n",
+    "exit": 130
+  },
+  "plain--install": {
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: rune-two@0.2.0 installed.\nSuccess: Anvil Manifest updated.\nInfo: 2 installed, 0 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--install-none": {
+    "stdout": "Info: No declared skills to install.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--install-mixed": {
+    "stdout": "Success: rune-one@0.2.0 already installed.\nSuccess: rune-two@0.1.0 installed.\nInfo: 1 installed, 1 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--install-partial": {
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: Anvil Manifest updated.\nInfo: 1 installed, 0 unchanged, 1 not found, 1 failed.\n",
+    "stderr": "Error: ghost: Unknown skill \"ghost\". Run hazforge search to list available skills.\nError: rune-two: Unknown version \"99.0.0\" for skill \"rune-two\". Run hazforge info rune-two to list published versions.\n",
+    "exit": 1
+  },
+  "plain--install-cancel-second": {
+    "stdout": "",
+    "stderr": "Warning: rune-one: previous state restored.\nWarning: Cancelled. Changes from this operation were rolled back.\n",
+    "exit": 130
+  },
+  "plain--update-one": {
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 0 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--update-all": {
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--update-current": {
+    "stdout": "Success: rune-one@0.2.0 up to date; no downgrade performed.\nInfo: 0 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--update-none": {
+    "stdout": "Info: No declared skills to update.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--update-modified": {
+    "stdout": "Info: 0 updated, 0 unchanged, 0 not found, 1 failed.\n",
+    "stderr": "Error: rune-one: Local skill contains additional or missing files/directories. Preserve your changes before retrying.\n",
+    "exit": 1
+  },
+  "plain--update-write-fail": {
+    "stdout": "Info: 0 updated, 0 unchanged, 0 not found, 1 failed.\n",
+    "stderr": "Warning: rune-one: previous state restored.\nError: rune-one: Fixture manifest write denied Insufficient permissions. Check project access and open files.\n",
+    "exit": 1
+  },
+  "plain--remove": {
+    "stdout": "Success: rune-one@0.2.0 removed.\nSuccess: Anvil Manifest updated.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--remove-missing-dir": {
+    "stdout": "Success: missing@0.1.0 removed.\nSuccess: Anvil Manifest updated.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "plain--remove-undeclared": {
+    "stdout": "",
+    "stderr": "Error: Skill \"rune-one\" is not declared in anvil.json. Unmanaged skills cannot be removed.\n",
+    "exit": 1
+  },
+  "plain--remove-modified": {
+    "stdout": "",
+    "stderr": "Error: Local skill contains additional or missing files/directories. Preserve your changes before retrying.\n",
+    "exit": 1
+  },
+  "nocolor--list-states": {
+    "stdout": "Skills\n\nlocal-only  -  Unmanaged\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}local-only\nmissing  0.1.0  Missing\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}missing\nrune-one  0.2.0  Present\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}rune-one\n\n2 declared skills.\n1 present.\n1 missing.\n1 unmanaged.\n0 invalid.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "nocolor--info-latest": {
+    "stdout": "Skill Information\n\n  ID: java-api-logging-standards\n  Description:\n    Current logging guidance from version 0.10.0.\n  Latest version: 0.10.0\n  Selected version: 0.10.0\n  Available versions:\n    - 0.10.0\n    - 0.9.0\n    - 0.1.0\n\n  Commit: cccccccccccccccccccccccccccccccccccccccc\n  Path: java-api-logging-standards\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "nocolor--search-all": {
+    "stdout": "Skills\n\n  another-skill    v2.0.0\n  java-api-logging-standards    v0.10.0\n\n2 skills found.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "nocolor--install-partial": {
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: Anvil Manifest updated.\nInfo: 1 installed, 0 unchanged, 1 not found, 1 failed.\n",
+    "stderr": "Error: ghost: Unknown skill \"ghost\". Run hazforge search to list available skills.\nError: rune-two: Unknown version \"99.0.0\" for skill \"rune-two\". Run hazforge info rune-two to list published versions.\n",
+    "exit": 1
+  },
+  "nocolor--update-all": {
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "nocolor--add": {
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ascii--list-states": {
+    "stdout": "Skills\n\nlocal-only  -  Unmanaged\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}local-only\nmissing  0.1.0  Missing\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}missing\nrune-one  0.2.0  Present\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}rune-one\n\n2 declared skills.\n1 present.\n1 missing.\n1 unmanaged.\n0 invalid.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ascii--info-latest": {
+    "stdout": "Skill Information\n\n  ID: java-api-logging-standards\n  Description:\n    Current logging guidance from version 0.10.0.\n  Latest version: 0.10.0\n  Selected version: 0.10.0\n  Available versions:\n    - 0.10.0\n    - 0.9.0\n    - 0.1.0\n\n  Commit: cccccccccccccccccccccccccccccccccccccccc\n  Path: java-api-logging-standards\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ascii--search-all": {
+    "stdout": "Skills\n\n  another-skill    v2.0.0\n  java-api-logging-standards    v0.10.0\n\n2 skills found.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ascii--install-partial": {
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: Anvil Manifest updated.\nInfo: 1 installed, 0 unchanged, 1 not found, 1 failed.\n",
+    "stderr": "Error: ghost: Unknown skill \"ghost\". Run hazforge search to list available skills.\nError: rune-two: Unknown version \"99.0.0\" for skill \"rune-two\". Run hazforge info rune-two to list published versions.\n",
+    "exit": 1
+  },
+  "ascii--update-all": {
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ascii--add": {
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ci--list-states": {
+    "stdout": "Skills\n\nlocal-only  -  Unmanaged\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}local-only\nmissing  0.1.0  Missing\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}missing\nrune-one  0.2.0  Present\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}rune-one\n\n2 declared skills.\n1 present.\n1 missing.\n1 unmanaged.\n0 invalid.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ci--info-latest": {
+    "stdout": "Skill Information\n\n  ID: java-api-logging-standards\n  Description:\n    Current logging guidance from version 0.10.0.\n  Latest version: 0.10.0\n  Selected version: 0.10.0\n  Available versions:\n    - 0.10.0\n    - 0.9.0\n    - 0.1.0\n\n  Commit: cccccccccccccccccccccccccccccccccccccccc\n  Path: java-api-logging-standards\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ci--search-all": {
+    "stdout": "Skills\n\n  another-skill    v2.0.0\n  java-api-logging-standards    v0.10.0\n\n2 skills found.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ci--install-partial": {
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: Anvil Manifest updated.\nInfo: 1 installed, 0 unchanged, 1 not found, 1 failed.\n",
+    "stderr": "Error: ghost: Unknown skill \"ghost\". Run hazforge search to list available skills.\nError: rune-two: Unknown version \"99.0.0\" for skill \"rune-two\". Run hazforge info rune-two to list published versions.\n",
+    "exit": 1
+  },
+  "ci--update-all": {
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "ci--add": {
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "force--list-states": {
+    "stdout": "Skills\n\nlocal-only  -  Unmanaged\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}local-only\nmissing  0.1.0  Missing\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}missing\nrune-one  0.2.0  Present\n  {{ROOT}}{{SEP}}.agents{{SEP}}skills{{SEP}}rune-one\n\n2 declared skills.\n1 present.\n1 missing.\n1 unmanaged.\n0 invalid.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "force--info-latest": {
+    "stdout": "Skill Information\n\n  ID: java-api-logging-standards\n  Description:\n    Current logging guidance from version 0.10.0.\n  Latest version: 0.10.0\n  Selected version: 0.10.0\n  Available versions:\n    - 0.10.0\n    - 0.9.0\n    - 0.1.0\n\n  Commit: cccccccccccccccccccccccccccccccccccccccc\n  Path: java-api-logging-standards\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "force--search-all": {
+    "stdout": "Skills\n\n  another-skill    v2.0.0\n  java-api-logging-standards    v0.10.0\n\n2 skills found.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "force--install-partial": {
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: Anvil Manifest updated.\nInfo: 1 installed, 0 unchanged, 1 not found, 1 failed.\n",
+    "stderr": "Error: ghost: Unknown skill \"ghost\". Run hazforge search to list available skills.\nError: rune-two: Unknown version \"99.0.0\" for skill \"rune-two\". Run hazforge info rune-two to list published versions.\n",
+    "exit": 1
+  },
+  "force--update-all": {
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stderr": "",
+    "exit": 0
+  },
+  "force--add": {
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stderr": "",
+    "exit": 0
+  }
+}

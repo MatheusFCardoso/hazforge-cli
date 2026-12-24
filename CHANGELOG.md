@@ -6,6 +6,12 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Compact interactive results for `add`, `install`, `update` and `remove`, shared by commands and menus. Rows show version transitions, followed by a technical summary without zero counters and then the thematic message. The manifest is confirmed only after a retained write.
+- Installation status symbols (`●` Present, `○` Missing, `◇` Unmanaged, `✗` Invalid) and presentation symbols (`✓`, `→`, `·`), with ASCII equivalents.
+- Contextual interactive recommendations: `install` for missing skills, `search` for empty projects and an exact `add` command in `info`.
+- Standardized interactive headers (`<rune> <Title> · <message>`) for `search`, `info` and `list`; `info` adds aligned metadata, a latest-version label and a 12-character display commit.
+- Compiled non-interactive output contract test using bytes captured before the refinement, plus interactive layout, symbol and logger color tests.
+
 - Operation/state-specific runes, bold contextual forge messages independent of technical logging, and semantic status colors with ASCII alternatives.
 - Native cancellable loading indicators driven by real skill/manifest/recovery events and verified-file/batch counters, without artificial delays or Clack's animated input blocker.
 - Responsive skill tables, decorated menu options, lifecycle/progress regression tests and bilingual terminal documentation.
@@ -40,6 +46,12 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Code quality tooling, cross-platform CI, package preparation, and bilingual documentation.
 
 ### Fixed
+
+- Indentation loss when wrapping interactive terminal lines. Continuation lines keep their margin, and widths are measured in terminal cells (graphemes, wide characters, ignored ANSI) without loops at minimal widths.
+- Excessive interactive `list` output: absolute paths now appear as a project-relative location, zero counters are omitted and the summary fits on one line.
+- Logger labels shared one color; interactive terminals now use the semantic accent, success, warning, error and muted colors. Non-interactive output keeps its previous styles.
+- Interactive layout in narrow terminals: tables, headers, metadata and results use a two-space margin and vertical fallbacks without overflow.
+- Lint and format checks failing on local editor-extension state: `.github/modernize/` and `.ui5-tools/` are excluded, scoped narrowly.
 
 - Made the skill installation test independent of filesystem directory enumeration order while preserving exact content assertions across platforms.
 
@@ -76,3 +88,7 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Installation checks accept a prebuilt archive with checksum and verify isolated global installation and uninstallation.
 
 - Replaced the originally specified tsup build tool with tsdown, authorized by the owner because tsup is no longer actively maintained.
+
+### Removed
+
+- The unreferenced `registryMessages.info` phrase, superseded by the standardized `info` header.

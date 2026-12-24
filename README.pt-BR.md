@@ -156,13 +156,41 @@ As mensagens de carregamento acompanham etapas reais de registry, resolução de
 ᚷ ⠋ docker-best-practices: Downloading skill files... (4/19 files)
 ᚷ ⠙ docker-best-practices: Engraving the Anvil Manifest...
 
-Success: docker-best-practices@0.1.0 installed.
-Success: Anvil Manifest updated.
+  ✓ docker-best-practices  0.1.0  installed
+
+  1 installed · Anvil Manifest updated.
 
 ᚷ A new rune has been engraved into your anvil.
 ```
 
 As duas primeiras linhas ilustram estados sucessivos de uma única linha de carregamento. Cancelamento interrompe a animação imediatamente; mensagens de recuperação informam apenas restaurações confirmadas. Timers/listeners são liberados e o cursor é restaurado na conclusão ou falha. A inicialização pode ser cancelada antes da publicação do manifesto; um manifesto já publicado representa uma criação concluída e é preservado. Listagens usam cabeçalhos alinhados, IDs/versões destacados e cores para estados estruturais, com registros quebrados em linhas em terminais estreitos. Execução não interativa não emite animação, reescrita do cursor ou decoração temática.
+
+### Saída interativa
+
+Em terminal interativo, `search`, `info` e `list` começam com um único cabeçalho no formato `<runa> <Título> · <mensagem temática>`. Tabelas, resumos e recomendações usam recuo de dois espaços. Linhas quebradas preservam a indentação, e a largura é medida em células do terminal, ignorando códigos de cor. Quando uma tabela não cabe, ela passa a registros verticais, sem truncar IDs, versões ou caminhos.
+
+- `list` complementa cada estado textual com um símbolo: `●` Present, `○` Missing, `◇` Unmanaged e `✗` Invalid. Mostra um resumo de uma linha sem contadores zerados e a localização padrão relativa ao projeto (`Location: .agents/skills`). Uma skill fora da localização padrão aparece individualmente. Recomendações aparecem apenas quando se aplicam: `install` para skills ausentes e `search` para projeto vazio.
+- `info` mostra `skill · vX.Y.Z (latest)` ou `(latest is vA.B.C)`, a descrição recuada, os metadados `Versions`/`Commit`/`Path` alinhados e uma recomendação de `add` para a versão selecionada. O commit interativo é abreviado para 12 caracteres apenas na exibição; a resolução e os downloads sempre usam a referência completa.
+- `add`, `install`, `update` e `remove` mostram primeiro os resultados, depois um resumo técnico e por fim a mensagem temática. Linhas como `✓ skill  0.1.0 → 0.2.0  updated` são seguidas por um resumo como `1 updated · 1 unchanged · Anvil Manifest updated.` Contadores zerados são omitidos. O manifesto só é mencionado após uma escrita concluída e mantida. Falhas permanecem no stderr e são contadas no resumo, sem sucesso temático. A linha de carregamento é removida antes dos resultados.
+- Os rótulos do logger usam cores semânticas: Info em destaque, Success verde, Warning amarelo, Error vermelho e Debug cinza.
+
+`HAZFORGE_ASCII=1` substitui os símbolos por `[+]`, `[ ]`, `[?]`, `[!]`, `->` e `-`. `NO_COLOR` remove todas as cores.
+
+```text
+ᛗ Installed Skills · Behold the runes of your forge.
+
+  SKILL                       VERSION  STATUS
+  ──────────────────────────────────────────────
+  docker-best-practices       0.1.0    ● Present
+  java-api-logging-standards  0.1.0    ○ Missing
+
+  2 declared · 1 present · 1 missing
+  Location: .agents/skills
+
+  → Run hazforge install to restore missing skills.
+```
+
+A execução não interativa mantém exatamente a saída técnica anterior, byte a byte: streams redirecionados, pipes, CI, `TERM=dumb` ou entrada que não é terminal. Caminhos absolutos, commits completos, prefixos, ordem das linhas e códigos de saída não mudam. Um teste de contrato automatizado compara a CLI compilada com a saída capturada.
 
 
 ## Anvil Manifest
