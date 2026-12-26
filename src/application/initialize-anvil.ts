@@ -1,4 +1,5 @@
 import { basename } from 'node:path';
+import type { AgentId } from '../domain/agent.js';
 import {
   createAnvil,
   initialProjectVersion,
@@ -31,8 +32,9 @@ export async function initializeAnvil(
   directory: string,
   project: AnvilProject,
   signal?: AbortSignal,
+  agents: readonly AgentId[] = ['codex'],
 ): Promise<AnvilManifest> {
-  const manifest = validateAnvil(createAnvil(project));
+  const manifest = validateAnvil(createAnvil(project, agents));
   await assertAnvilAbsent(directory);
   await assertLockAbsent(directory);
   const lock = createLock();

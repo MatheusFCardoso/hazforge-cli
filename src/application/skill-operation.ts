@@ -1,5 +1,8 @@
 import { reportProgress } from '../domain/operation-progress.js';
 import type { ProgressObserver } from '../domain/operation-progress.js';
+import { isCodexOnly, supportedAgents } from '../domain/agent.js';
+import type { AgentId } from '../domain/agent.js';
+import { legacyAnvilSchemaVersion } from '../domain/anvil.js';
 import type { AnvilManifest } from '../domain/anvil.js';
 import { RegistryError } from '../domain/registry.js';
 import type { RegistryVersion } from '../domain/registry.js';
@@ -22,18 +25,27 @@ import {
   skillDirectory,
 } from '../infrastructure/filesystem/skill-filesystem.js';
 
-export function installedManifest(
+/** Targets assumed for a new skill when none were chosen explicitly. */
+export function nonInteractiveAgents(
   manifest: AnvilManifest,
   id: string,
-  version: string,
-): AnvilManifest {
-  return {
-    ...manifest,
-    agents: manifest.agents.includes('codex')
-      ? [...manifest.agents]
-      : [...manifest.agents, 'codex'],
-    skills: { ...manifest.skills, [id]: version },
-  };
+): AgentId[] {
+  if (manifest.schemaVersion === legacyAnvilSchemaVersion) return ['codex'];
+  const configured = supportedAgents(manifest.agents);
+  if (configured.length > 1)
+    throw new SkillError(
+      'conflict',
+      `This project uses several agents. Choose targets for "${id}" with ${configured.map((agent) => `--agent ${agent}`).join(' and/or ')}.`,
+    );
+  return configured.length ? configured : ['codex'];
+}
+
+/** The agent is named only when something other than Codex is involved. */
+export function resultAgent(
+  targets: readonly AgentId[],
+  agent: AgentId,
+): { agent?: AgentId } {
+  return isCodexOnly(targets) ? {} : { agent };
 }
 
 export function filesystemFailure(cause: unknown): Error {
@@ -56,13 +68,14 @@ export async function withSkillTransaction(
   signal: AbortSignal | undefined,
   operation: (transaction: SkillTransaction) => Promise<SkillResult[]>,
   progress?: ProgressObserver,
+  scope?: (manifest: AnvilManifest) => AgentId[],
 ): Promise<SkillResult[]> {
   const transaction = new SkillTransaction(
     await projectRoot(directory),
     signal,
     progress,
   );
-  await transaction.begin();
+  await transaction.begin(scope);
   try {
     const results = await operation(transaction);
     await transaction.finish();
@@ -85,17 +98,18 @@ export async function withSkillTransaction(
 export async function targetDirectory(
   transaction: SkillTransaction,
   id: string,
+  agent: AgentId,
 ): Promise<string> {
-  await assertSkillParents(transaction.root);
-  const path = skillDirectory(transaction.root, id);
-  await assertNoCaseConflict(transaction.root, id);
+  await assertSkillParents(transaction.root, agent);
+  const path = skillDirectory(transaction.root, id, agent);
+  await assertNoCaseConflict(transaction.root, id, agent);
   return path;
 }
 
 export async function processSkillBatch(
   ids: string[],
   signal: AbortSignal | undefined,
-  operation: (id: string) => Promise<SkillResult>,
+  operation: (id: string) => Promise<SkillResult | SkillResult[]>,
   progress?: ProgressObserver,
 ): Promise<SkillResult[]> {
   const results: SkillResult[] = [];
@@ -108,7 +122,7 @@ export async function processSkillBatch(
     });
     checkCancellation(signal);
     try {
-      results.push(await operation(id));
+      results.push(...[await operation(id)].flat());
     } catch (cause) {
       checkCancellation(signal);
       if (
@@ -121,7 +135,7 @@ export async function processSkillBatch(
     reportProgress(progress, {
       stage: 'processed',
       id,
-      index: results.length,
+      index: index + 1,
       total: ids.length,
     });
   }

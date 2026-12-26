@@ -207,13 +207,13 @@ describe('interactive list output', () => {
       [
         'ᛗ Installed Skills · Behold the runes of your forge.',
         '',
-        '  SKILL                       VERSION  STATUS',
-        `  ${'─'.repeat(46)}`,
-        '  docker-best-practices       0.1.0    ● Present',
-        '  java-api-logging-standards  0.1.0    ○ Missing',
+        '  SKILL                       VERSION  CODEX      CLAUDE',
+        `  ${'─'.repeat(54)}`,
+        '  docker-best-practices       0.1.0    ● Present  —',
+        '  java-api-logging-standards  0.1.0    ○ Missing  —',
         '',
-        '  2 declared · 1 present · 1 missing',
-        '  Location: .agents/skills',
+        '  2 declared · 1 present installation · 1 missing installation',
+        '  Codex: .agents/skills',
         '',
         '  → Run hazforge install to restore missing skills.',
         '',
@@ -235,7 +235,7 @@ describe('interactive list output', () => {
     expect(output).toContain('[!] Invalid');
     expect(output).toContain('[list] Installed Skills - Behold');
     expect(output).toContain(
-      '  2 declared - 1 present - 1 unmanaged - 1 invalid\n',
+      '  2 declared - 1 present installation - 1 unmanaged installation',
     );
     expect(output).not.toMatch(/0 (missing|declared)/u);
     expect(output).not.toContain('Run hazforge install');
@@ -273,7 +273,9 @@ describe('interactive list output', () => {
       ],
       80,
     );
-    expect(output).toContain('  1 invalid\n  Location: .agents/skills\n');
+    expect(output).toContain(
+      '  1 invalid installation\n  Codex: .agents/skills\n',
+    );
     expect(output).not.toContain(root);
   });
   it('identifies non-standard locations relative to the project or absolutely', () => {
@@ -295,7 +297,7 @@ describe('interactive list output', () => {
       ],
       120,
     );
-    expect(output).toContain('  Location: .agents/skills\n');
+    expect(output).toContain('  Codex: .agents/skills\n');
     expect(output).toContain(`  b: ${join('other', 'b')}\n`);
     expect(output).toContain(`  c: ${join('/', 'elsewhere', 'c')}\n`);
   });
@@ -432,8 +434,8 @@ describe('skill operation results', () => {
       ),
     ).toBe(
       [
-        '  ✓ docker-best-practices       0.1.0  installed',
-        '  ✓ java-api-logging-standards  0.1.0  unchanged',
+        '  ✓ docker-best-practices       0.1.0  Codex  installed',
+        '  ✓ java-api-logging-standards  0.1.0  Codex  unchanged',
         '',
         '  1 installed · 1 unchanged · Anvil Manifest updated.',
         '',
@@ -448,7 +450,7 @@ describe('skill operation results', () => {
         80,
       ),
     ).toBe(
-      '  ✓ a  0.1.0 → 0.2.0  updated\n  ✓ b  0.3.0          unchanged\n\n  1 updated · 1 unchanged\n',
+      '  ✓ a  0.1.0 → 0.2.0  Codex  updated\n  ✓ b  0.3.0          Codex  unchanged\n\n  1 updated · 1 unchanged\n',
     );
     expect(renderSkillResults([ok('removed')], true, 80)).toContain(
       '  1 removed · Anvil Manifest updated.\n',
@@ -456,7 +458,9 @@ describe('skill operation results', () => {
     vi.stubEnv('HAZFORGE_ASCII', '1');
     expect(
       renderSkillResults([ok('updated', 'a', '0.2.0', '0.1.0')], true, 80),
-    ).toContain('  [+] a  0.1.0 -> 0.2.0  updated\n\n  1 updated - Anvil');
+    ).toContain(
+      '  [+] a  0.1.0 -> 0.2.0  Codex  updated\n\n  1 updated - Anvil',
+    );
   });
   it('counts failures and not-found skills without rendering failed rows', () => {
     const results: SkillResult[] = [
@@ -478,7 +482,7 @@ describe('skill operation results', () => {
     });
     const output = renderSkillResults(results, false, 80);
     expect(output).toBe(
-      '  ✓ docker-best-practices  0.1.0  installed\n\n  1 installed · 1 not found · 1 failed\n',
+      '  ✓ docker-best-practices  0.1.0  Codex  installed\n\n  1 installed · 1 not found · 1 failed\n',
     );
   });
   it('wraps rows safely in narrow terminals', () => {
@@ -489,7 +493,7 @@ describe('skill operation results', () => {
     );
     expect(widths(output).every((width) => width <= 24)).toBe(true);
     expect(output.replace(/\s/g, '')).toContain(
-      '✓java-api-logging-standards0.9.0→0.10.0updated',
+      '✓java-api-logging-standards0.9.0→0.10.0Codexupdated',
     );
   });
 });
@@ -517,7 +521,7 @@ describe('skill operation presentation flow', () => {
     expect(code).toBe(0);
     expect(events.indexOf('clear')).toBeLessThan(events.indexOf('stdout'));
     expect(stdout).toBe(
-      '  ✓ rune-one  0.2.0  installed\n\n  1 installed · Anvil Manifest updated.\n\nᚷ A new rune has been engraved into your anvil.\n\n',
+      '  ✓ rune-one  0.2.0  Codex  installed\n\n  1 installed · Anvil Manifest updated.\n\nᚷ A new rune has been engraved into your anvil.\n\n',
     );
     expect(stderr).toBe('');
   });
@@ -551,7 +555,7 @@ describe('skill operation presentation flow', () => {
     expect(stderr).toContain('Error: rune-two: Download failed.\n');
     expect(stderr).toContain('ᚾ The flames of the forge have faltered.');
     expect(stdout).toBe(
-      '  ✓ rune-one  0.1.0  installed\n\n  1 installed · 1 failed · Anvil Manifest updated.\n',
+      '  ✓ rune-one  0.1.0  Codex  installed\n\n  1 installed · 1 failed · Anvil Manifest updated.\n',
     );
   });
   it('withdraws manifest confirmation for a rolled-back write and reports complete failure', async () => {

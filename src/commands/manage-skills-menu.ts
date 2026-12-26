@@ -13,6 +13,9 @@ import { confirmSkillOperation, selectSkillOption } from '../ui/skills-menu.js';
 import { terminalText } from '../ui/terminal-text.js';
 import { withRegistryRequest } from '../ui/registry-request.js';
 import { runAdd } from './add.js';
+import { chooseAddAgents, chooseRemoveAgents } from './agent-selection.js';
+import { agentDefinitions, isCodexOnly } from '../domain/agent.js';
+import type { AgentId } from '../domain/agent.js';
 import { runInstall } from './install.js';
 import { runList } from './list.js';
 import { runRemove } from './remove.js';
@@ -61,19 +64,34 @@ export async function runManagementMenuAction(
     ]);
     if (version === 'cancel') return cancelled();
     const selected = version === 'latest' ? skill.latest : version;
-    logger.info(`Install ${id}@${selected} into .agents/skills/${id}.`);
+    const agents = await chooseAddAgents(
+      process.cwd(),
+      `${id}@${selected}`,
+      logger,
+    );
+    if (agents === 'cancel') return cancelled();
+    for (const agent of agents ?? (['codex'] as const))
+      logger.info(
+        `Install ${id}@${selected} into ${agentDefinitions[agent].skillsPath.join('/')}/${id}.`,
+      );
     const confirmation = await confirmSkillOperation(
       'Confirm skill installation?',
     );
     if (confirmation === 'cancel') return cancelled();
-    return confirmation ? runAdd(`${id}@${selected}`, source, logger) : 0;
+    return confirmation
+      ? runAdd(`${id}@${selected}`, source, logger, process.cwd(), agents)
+      : 0;
   }
   if (!ids.length) {
     logger.info('No skills are declared in anvil.json.');
     return 0;
   }
   if (action === 'install') {
-    for (const id of ids) logger.info(`Restore ${id}@${manifest.skills[id]}.`);
+    for (const id of ids) {
+      const { version, agents } = manifest.skills[id]!;
+      const targets = isCodexOnly(agents) ? '' : ` for ${agents.join(', ')}`;
+      logger.info(`Restore ${id}@${version}${targets}.`);
+    }
     const confirmation = await confirmSkillOperation(
       'Confirm restoration of project skills?',
     );
@@ -90,14 +108,22 @@ export async function runManagementMenuAction(
         : []),
       ...ids.map((id) => ({
         value: id,
-        label: terminalText(`${id}@${manifest.skills[id]}`),
+        label: terminalText(`${id}@${manifest.skills[id]!.version}`),
       })),
     ],
   );
   if (id === 'cancel') return cancelled();
-  if (action === 'remove')
-    logger.info(`Remove ${id}@${manifest.skills[id]} from this project.`);
-  else {
+  let removal: AgentId[] | undefined;
+  if (action === 'remove') {
+    const agents = await chooseRemoveAgents(process.cwd(), id);
+    if (agents === 'cancel') return cancelled();
+    removal = agents;
+    const { version, agents: declared } = manifest.skills[id]!;
+    const targets = isCodexOnly(declared)
+      ? ''
+      : ` for ${(agents ?? declared).join(', ')}`;
+    logger.info(`Remove ${id}@${version} from this project${targets}.`);
+  } else {
     const registry = await withRegistryRequest(
       (signal) => source.getRegistry(signal),
       undefined,
@@ -109,7 +135,7 @@ export async function runManagementMenuAction(
         (skill) => skill.id === selected,
       )?.latest;
       logger.info(
-        `${selected}: current ${manifest.skills[selected]}; published latest ${latest ?? 'unavailable'}. Only higher versions will be applied.`,
+        `${selected}: current ${manifest.skills[selected]!.version}; published latest ${latest ?? 'unavailable'}. Only higher versions will be applied.`,
       );
     }
   }
@@ -119,6 +145,6 @@ export async function runManagementMenuAction(
   if (confirmation === 'cancel') return cancelled();
   if (!confirmation) return 0;
   return action === 'remove'
-    ? runRemove(id, source, logger)
+    ? runRemove(id, source, logger, process.cwd(), removal)
     : runUpdate(id === '*' ? undefined : id, source, logger);
 }

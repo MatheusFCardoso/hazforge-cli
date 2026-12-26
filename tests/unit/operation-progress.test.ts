@@ -23,6 +23,7 @@ async function declare(skills: Record<string, string>) {
     join(directory, 'anvil.json'),
     JSON.stringify({
       ...createAnvil({ name: 'forge', version: '1.0.0', description: '' }),
+      schemaVersion: 1,
       skills,
     }) + '\n',
   );
@@ -64,11 +65,18 @@ describe('observed transaction progress', () => {
       'finish',
     ]);
     expect(persisted).toHaveLength(1);
-    expect(persisted[0]).toContain('"rune-one": "0.1.0"');
+    expect(JSON.parse(persisted[0]!).skills).toEqual({
+      'rune-one': { version: '0.1.0', agents: ['codex'] },
+    });
     events = [];
     source.download.mockClear();
     await addSkill(directory, 'rune-one', source, undefined, observe);
-    expect(stages()).toEqual(['manifest-read', 'lock-read', 'finish']);
+    expect(stages()).toEqual([
+      'manifest-read',
+      'lock-read',
+      'integrity',
+      'finish',
+    ]);
     expect(source.download).not.toHaveBeenCalled();
   });
   it('checks locked local integrity before replacement/removal and emits no removal for a conflict', async () => {

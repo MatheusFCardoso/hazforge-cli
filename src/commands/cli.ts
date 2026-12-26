@@ -1,3 +1,4 @@
+import { parseAgentIds } from '../domain/agent.js';
 import { runAdd } from './add.js';
 import { runRemove } from './remove.js';
 import { runUpdate } from './update.js';
@@ -24,6 +25,11 @@ import { chooseAction } from '../ui/prompts.js';
 import { createLogger, isDebugEnabled } from '../ui/logger.js';
 import { forgeMessage, forgeState } from '../ui/forge-message.js';
 import { colorLevel, identity, isInteractive, useAscii } from '../ui/theme.js';
+
+const collect = (value: string, previous: string[] = []) => [
+  ...previous,
+  value,
+];
 
 export async function runCli(
   argv: string[] = process.argv.slice(2),
@@ -104,7 +110,7 @@ export async function runCli(
         }
         if (choice === 'about') {
           process.stdout.write(
-            `${identity.name} v${metadata.version}\n${identity.tagline}\nProject-local Codex skill management.\n`,
+            `${identity.name} v${metadata.version}\n${identity.tagline}\nProject-local skill management for Codex and Claude Code.\n`,
           );
         }
       }
@@ -130,9 +136,18 @@ export async function runCli(
     .command('init')
     .description('Create anvil.json and anvil.lock in the current directory')
     .option('-y, --yes', 'Use default project values without prompts')
+    .option(
+      '--agent <id>',
+      'Project agent: codex or claude (repeatable; default codex)',
+      collect,
+    )
     .allowExcessArguments(false)
-    .action(async (options: { yes?: boolean }) => {
-      exitCode = await runInit(options.yes === true, logger);
+    .action(async (options: { yes?: boolean; agent?: string[] }) => {
+      exitCode = await runInit(
+        options.yes === true,
+        logger,
+        options.agent && parseAgentIds(options.agent),
+      );
     });
 
   const managementSource = () =>
@@ -143,21 +158,43 @@ export async function runCli(
     );
   program
     .command('add <skill[@version]>')
-    .description(
-      'Install a project-local Codex skill at an exact published version',
+    .description('Install a project-local skill at an exact published version')
+    .option(
+      '--agent <id>',
+      'Target agent: codex or claude (repeatable; keeps existing targets)',
+      collect,
     )
     .allowExcessArguments(false)
-    .action(async (reference: string) => {
-      exitCode = await runAdd(reference, managementSource(), logger);
+    .action(async (reference: string, options: { agent?: string[] }) => {
+      const agents = options.agent && parseAgentIds(options.agent);
+      exitCode = await runAdd(
+        reference,
+        managementSource(),
+        logger,
+        process.cwd(),
+        agents,
+      );
     });
   program
     .command('remove <skill>')
     .description(
       'Safely remove a declared skill after checking local modifications',
     )
+    .option(
+      '--agent <id>',
+      'Agent to remove from: codex or claude (repeatable; default all declared)',
+      collect,
+    )
     .allowExcessArguments(false)
-    .action(async (id: string) => {
-      exitCode = await runRemove(id, managementSource(), logger);
+    .action(async (id: string, options: { agent?: string[] }) => {
+      const agents = options.agent && parseAgentIds(options.agent);
+      exitCode = await runRemove(
+        id,
+        managementSource(),
+        logger,
+        process.cwd(),
+        agents,
+      );
     });
   program
     .command('update [skill]')

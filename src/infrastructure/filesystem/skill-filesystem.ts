@@ -1,11 +1,9 @@
 import { constants, promises as fs } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { join, resolve } from 'node:path';
-import {
-  codexSkillsPath,
-  SkillError,
-  skillLimits,
-} from '../../domain/skill.js';
+import type { AgentId } from '../../domain/agent.js';
+import { SkillError, skillLimits } from '../../domain/skill.js';
+import { agentAdapter } from '../agents/agent-registry.js';
 import type { LocalSkillStatus, SkillTree } from '../../domain/skill.js';
 import {
   assertUniquePaths,
@@ -42,9 +40,12 @@ export async function projectRoot(directory: string): Promise<string> {
   return root;
 }
 
-export async function assertSkillParents(root: string): Promise<void> {
+export async function assertSkillParents(
+  root: string,
+  agent: AgentId = 'codex',
+): Promise<void> {
   let path = root;
-  for (const part of codexSkillsPath) {
+  for (const part of agentAdapter(agent).skillsPath) {
     path = join(path, part);
     const stat = await entryStat(path);
     if (!stat) return;
@@ -61,18 +62,20 @@ export async function assertSkillParents(root: string): Promise<void> {
   }
 }
 
-export function skillDirectory(root: string, id: string): string {
-  validateSkillPath(id);
-  if (id.includes('/'))
-    throw new SkillError('unsafe', 'Expected a single skill identifier.');
-  return join(root, ...codexSkillsPath, id);
+export function skillDirectory(
+  root: string,
+  id: string,
+  agent: AgentId = 'codex',
+): string {
+  return agentAdapter(agent).skillDirectory(root, id);
 }
 
 export async function assertNoCaseConflict(
   root: string,
   id: string,
+  agent: AgentId = 'codex',
 ): Promise<void> {
-  const parent = join(root, ...codexSkillsPath);
+  const parent = agentAdapter(agent).skillsRoot(root);
   const stat = await entryStat(parent);
   if (!stat) return;
   const names = await fs.readdir(parent);

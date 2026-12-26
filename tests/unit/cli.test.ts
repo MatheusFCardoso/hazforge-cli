@@ -36,7 +36,9 @@ describe('CLI orchestration', () => {
     expect(await runCli([])).toBe(0);
     expect(stdout).toContain('Forge your development workflow.');
     expect(stdout).toContain('Usage: hazforge');
-    expect(stdout).toContain('Project-local Codex skill management');
+    expect(stdout).toContain(
+      'Project-local skill management for Codex and Claude Code',
+    );
     expect(stdout).toContain('The forge rests. Your next legend awaits.');
     expect(chooseAction).toHaveBeenCalledTimes(3);
     expect(stderr).toBe('');
@@ -117,7 +119,7 @@ describe('init routing', () => {
   ])('routes %j to shared initialization', async (...args) => {
     vi.mocked(runInit).mockResolvedValueOnce(0);
     expect(await runCli(args)).toBe(0);
-    expect(runInit).toHaveBeenCalledWith(true, expect.any(Object));
+    expect(runInit).toHaveBeenCalledWith(true, expect.any(Object), undefined);
     expect(chooseAction).not.toHaveBeenCalled();
   });
   it('returns to the menu after initialization', async () => {

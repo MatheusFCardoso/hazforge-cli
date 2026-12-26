@@ -77,8 +77,8 @@ export function styleLines(text: string, style: TextStyle): string {
 }
 
 export interface SkillTableOptions {
-  /** Style for cells after the version column, chosen per row. */
-  rowStyle?: (row: number) => TextStyle;
+  /** Style for cells after the version column, chosen per cell. */
+  cellStyle?: (row: number, column: number) => TextStyle;
 }
 
 /** Interactive skill table with a two-space margin and a narrow layout. */
@@ -95,7 +95,7 @@ export function renderSkillTable(
       ? theme.gold
       : index === 1
         ? theme.accent
-        : (options.rowStyle?.(row) ?? theme.metal);
+        : (options.cellStyle?.(row, index) ?? theme.metal);
   const widths = headers.map((header, index) =>
     Math.max(
       visibleWidth(header),

@@ -3,7 +3,11 @@ import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import { anvilFilename } from '../../domain/anvil.js';
 import type { AnvilManifest } from '../../domain/anvil.js';
-import { parseAnvil, validateAnvil } from '../../schemas/anvil-schema.js';
+import {
+  manifestDocument,
+  parseAnvil,
+  validateAnvil,
+} from '../../schemas/anvil-schema.js';
 import { SkillError } from '../../domain/skill.js';
 import { entryStat, hasCode, readRegularFile } from './skill-filesystem.js';
 import { createMetadataFile, replaceMetadataFile } from './metadata-file.js';
@@ -65,7 +69,9 @@ export async function readAnvilContent(directory: string): Promise<string> {
 }
 
 export function serializeAnvil(manifest: AnvilManifest): string {
-  return `${JSON.stringify(validateAnvil(manifest), null, 2)}\n`;
+  const document = manifestDocument(manifest);
+  validateAnvil(document);
+  return `${JSON.stringify(document, null, 2)}\n`;
 }
 
 export function anvilFile(directory: string): MetadataFile {

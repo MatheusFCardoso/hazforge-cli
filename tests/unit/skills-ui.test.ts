@@ -3,7 +3,7 @@ import { promises as fs } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { CANCEL_SYMBOL, confirm, select } from '@clack/prompts';
+import { CANCEL_SYMBOL, confirm, multiselect, select } from '@clack/prompts';
 import { runManagementMenuAction } from '../../src/commands/manage-skills-menu.js';
 import { runSkillsMenu } from '../../src/commands/skills-menu.js';
 import { runSkillOperation } from '../../src/ui/skill-operation.js';
@@ -18,6 +18,7 @@ vi.mock('@clack/prompts', async (original) => ({
   ...(await original<typeof import('@clack/prompts')>()),
   select: vi.fn(),
   confirm: vi.fn(),
+  multiselect: vi.fn(),
 }));
 vi.mock('../../src/ui/forge-spinner.js', () => ({
   createForgeSpinner: vi.fn(),
@@ -40,6 +41,7 @@ beforeEach(async () => {
   vi.clearAllMocks();
   vi.mocked(select).mockReset();
   vi.mocked(confirm).mockReset();
+  vi.mocked(multiselect).mockReset().mockResolvedValue(['codex']);
   directory = await fs.mkdtemp(join(tmpdir(), 'hazforge skill menu '));
   await fs.writeFile(
     join(directory, 'anvil.json'),
@@ -80,7 +82,7 @@ describe('interactive skill management', () => {
         0,
       );
       expect(stdout).toContain(
-        `  ✓ rune-one  ${version === 'latest' ? '0.2.0' : version}  installed\n\n  1 installed · Anvil Manifest updated. · Anvil Lock updated.\n`,
+        `  ✓ rune-one  ${version === 'latest' ? '0.2.0' : version}  Codex  installed\n\n  1 installed · Anvil Manifest updated. · Anvil Lock updated.\n`,
       );
       expect(stdout.indexOf('Anvil Manifest updated.')).toBeLessThan(
         stdout.indexOf('A new rune has been engraved'),
@@ -127,6 +129,58 @@ describe('interactive skill management', () => {
       'local',
     ]);
   });
+  it('installs into every selected agent and removes only the chosen ones', async () => {
+    vi.mocked(select)
+      .mockResolvedValueOnce('rune-one')
+      .mockResolvedValueOnce('latest');
+    vi.mocked(multiselect).mockResolvedValueOnce(['codex', 'claude']);
+    vi.mocked(confirm).mockResolvedValue(true);
+    expect(await runManagementMenuAction('add', createLogger(), source)).toBe(
+      0,
+    );
+    expect(stdout).toContain('into .claude/skills/rune-one.');
+    expect(await fs.readdir(join(directory, '.claude/skills'))).toEqual([
+      'rune-one',
+    ]);
+    vi.mocked(select).mockResolvedValueOnce('rune-one');
+    vi.mocked(multiselect).mockResolvedValueOnce(['claude']);
+    expect(
+      await runManagementMenuAction('remove', createLogger(), source),
+    ).toBe(0);
+    expect(multiselect).toHaveBeenLastCalledWith(
+      expect.objectContaining({ initialValues: ['codex', 'claude'] }),
+    );
+    expect(await fs.readdir(join(directory, '.claude/skills'))).toEqual([]);
+    expect(await fs.readdir(join(directory, '.agents/skills'))).toEqual([
+      'rune-one',
+    ]);
+  });
+  it('keeps a deselected target on add and explains how to remove it', async () => {
+    await addSkill(directory, 'rune-one', source);
+    vi.mocked(select)
+      .mockResolvedValueOnce('rune-one')
+      .mockResolvedValueOnce('latest');
+    vi.mocked(multiselect).mockResolvedValueOnce(['claude']);
+    vi.mocked(confirm).mockResolvedValueOnce(true);
+    expect(await runManagementMenuAction('add', createLogger(), source)).toBe(
+      0,
+    );
+    expect(stdout).toContain('hazforge remove rune-one --agent codex');
+    expect(await fs.readdir(join(directory, '.agents/skills'))).toEqual([
+      'rune-one',
+    ]);
+  });
+  it('leaves no changes when the agent selection is cancelled', async () => {
+    vi.mocked(select)
+      .mockResolvedValueOnce('rune-one')
+      .mockResolvedValueOnce('latest');
+    vi.mocked(multiselect).mockResolvedValueOnce(CANCEL_SYMBOL);
+    expect(await runManagementMenuAction('add', createLogger(), source)).toBe(
+      130,
+    );
+    expect(await fs.readdir(directory)).toEqual(['anvil.json']);
+    expect(source.download).not.toHaveBeenCalled();
+  });
   it('reviews and confirms all updates with the same registry snapshot', async () => {
     await addSkill(directory, 'rune-one@0.1.0', source);
     await addSkill(directory, 'rune-two@0.1.0', source);
@@ -144,6 +198,7 @@ describe('interactive skill management', () => {
       join(directory, 'anvil.json'),
       JSON.stringify({
         ...createAnvil({ name: 'forge', version: '1.0.0', description: '' }),
+        schemaVersion: 1,
         skills: { 'rune-one': '0.1.0' },
       }),
     );

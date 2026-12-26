@@ -83,7 +83,8 @@ export async function runSkillOperation(
             : result.status === 'up-to-date'
               ? 'up to date; no downgrade performed'
               : result.status;
-        logger.success(`${result.id}${version} ${status}${previous}.`);
+        const agent = result.agent ? ` [${result.agent}]` : '';
+        logger.success(`${result.id}${version} ${status}${previous}${agent}.`);
       }
     }
     if (interactive && results.length)

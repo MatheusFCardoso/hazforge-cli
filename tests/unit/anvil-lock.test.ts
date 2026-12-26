@@ -33,6 +33,7 @@ async function declare(skills: Record<string, string>, agents = ['codex']) {
     JSON.stringify(
       {
         ...createAnvil({ name: 'forge', version: '1.0.0', description: '' }),
+        schemaVersion: 1,
         agents,
         skills,
       },

@@ -190,10 +190,10 @@ function verifyInstallation() {
     const manifestPath = join(projectDirectory, 'anvil.json');
     const manifestBytes = readFileSync(manifestPath, 'utf8');
     const manifest = JSON.parse(manifestBytes);
-    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.schemaVersion, 2);
     assert.equal(manifest.version, '0.0.1');
     assert.equal(manifest.description, '');
-    assert.deepEqual(manifest.agents, []);
+    assert.deepEqual(manifest.agents, ['codex']);
     assert.deepEqual(manifest.skills, {});
     assert.equal(manifestBytes, `${JSON.stringify(manifest, null, 2)}\n`);
     assert.equal(

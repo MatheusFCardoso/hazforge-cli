@@ -65,6 +65,7 @@ async function declare(skills: Record<string, string>) {
     JSON.stringify(
       {
         ...createAnvil({ name: 'forge', version: '1.0.0', description: '' }),
+        schemaVersion: 1,
         skills,
       },
       null,
@@ -111,12 +112,47 @@ describe('compiled skill management with controlled HTTP fixtures', () => {
     expect((await run(['update'])).stdout).toContain('up to date');
     expect((await run(['install'])).stdout).toContain('already installed');
     expect((await run(['list'])).stdout).toContain('1 declared skills.');
-    expect((await manifest()).skills).toEqual({ 'rune-one': '0.2.0' });
+    expect((await manifest()).skills).toEqual({
+      'rune-one': { version: '0.2.0', agents: ['codex'] },
+    });
     expect(await fs.readFile(join(skillPath(), 'assets/data.bin'))).toEqual(
       Buffer.from([0, 255, 128, 1, 13, 10]),
     );
     expect(await fs.readdir(directory)).not.toContain('.anvil-operation');
   }, 20_000);
+  it('manages several agents through repeatable --agent flags', async () => {
+    expect((await run(['init', '--yes'])).code).toBe(0);
+    const added = await run([
+      'add',
+      'rune-one',
+      '--agent',
+      'claude',
+      '--agent',
+      'codex',
+    ]);
+    expect(added).toMatchObject({ code: 0, stderr: '' });
+    expect(added.stdout).toContain('rune-one@0.2.0 installed [codex].');
+    expect(added.stdout).toContain('rune-one@0.2.0 installed [claude].');
+    const removed = await run(['remove', 'rune-one', '--agent', 'claude']);
+    expect(removed.stdout).toContain('rune-one@0.2.0 removed [claude].');
+    expect((await manifest()).skills).toEqual({
+      'rune-one': { version: '0.2.0', agents: ['codex'] },
+    });
+  }, 20_000);
+  it.each([
+    [['add', 'rune-one', '--agent', 'cursor'], 'Unsupported agent'],
+    [
+      ['remove', 'rune-one', '--agent', 'codex', '--agent', 'codex'],
+      'Duplicate',
+    ],
+    [['init', '--yes', '--agent', 'cursor'], 'Unsupported agent'],
+  ])('rejects %j before any change', async (args, message) => {
+    const result = await run(args, 'network');
+    expect(result.code).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain(message);
+    expect(await fs.readdir(directory)).toEqual([]);
+  });
   it.each([
     ['add', 'rune-one'],
     ['remove', 'rune-one'],
@@ -186,7 +222,11 @@ describe('compiled skill management with controlled HTTP fixtures', () => {
     await expect(fs.lstat(skillPath('rune-two'))).rejects.toMatchObject({
       code: 'ENOENT',
     });
-    expect((await manifest()).skills['rune-two']).toBe('99.0.0');
+    // Recording Codex as a project agent migrates this legacy manifest.
+    expect((await manifest()).skills['rune-two']).toEqual({
+      version: '99.0.0',
+      agents: ['codex'],
+    });
   });
   it('protects local edits from update/remove and preserves the old release on write failure', async () => {
     await declare({});

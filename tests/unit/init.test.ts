@@ -23,6 +23,9 @@ vi.mock('../../src/infrastructure/filesystem/anvil-repository.js', () => ({
   assertAnvilAbsent: vi.fn(),
 }));
 vi.mock('../../src/ui/prompts.js', () => ({ promptAnvilProject: vi.fn() }));
+vi.mock('../../src/ui/agent-selector.js', () => ({
+  selectAgents: vi.fn(async () => ['codex']),
+}));
 
 vi.mock('../../src/ui/forge-spinner.js', () => ({
   createForgeSpinner: vi.fn(),
@@ -65,6 +68,7 @@ describe('init coordination', () => {
         description: '',
       },
       expect.any(AbortSignal),
+      undefined,
     );
     expect(stdout).toBe(
       'Success: anvil.json and anvil.lock successfully forged.\n',
@@ -99,6 +103,7 @@ describe('init coordination', () => {
       process.cwd(),
       project,
       expect.any(AbortSignal),
+      ['codex'],
     );
     expect(stdout).toBe(
       `\nᛞ Awaken your anvil\n\nSuccess: anvil.json and anvil.lock successfully forged.\n\nᛞ A new forge has awakened.\n\n\nᛞ ${forge.forgeMessages[1]}\n\n`,

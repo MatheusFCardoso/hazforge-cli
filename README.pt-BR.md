@@ -8,11 +8,11 @@ O Hazforge CLI é a fundação da interface de linha de comando do ecossistema H
 
 ## Status e escopo
 
-O CLI já oferece o Anvil Manifest, busca e consulta no registry oficial, gerenciamento de skills no projeto para OpenAI Codex (instalação, restauração, atualização, remoção e listagem) e o Anvil Lock (`anvil.lock`) para instalações reproduzíveis e com integridade verificada, incluindo `install --frozen-lockfile`.
+O CLI já oferece o Anvil Manifest, busca e consulta no registry oficial, gerenciamento de skills no projeto para OpenAI Codex e Claude Code (instalação, restauração, atualização, remoção e listagem) e o Anvil Lock (`anvil.lock`) para instalações reproduzíveis e com integridade verificada, incluindo `install --frozen-lockfile`.
 
-Suporte a outros agentes e instalação global de skills permanecem planejados.
+Suporte a outros agentes e instalação global de skills não estão implementados.
 
-A versão atual do pacote é `0.0.6`. Ainda não há release oficial publicada.
+A versão atual do pacote é `0.0.7`. Ainda não há release oficial publicada.
 
 ## Stack e requisitos
 
@@ -46,16 +46,16 @@ cd hazforge-cli
 npm ci
 npm run build
 npm run pack:release
-npm install -g ./artifacts/hazforge-cli-0.0.6.tgz
+npm install -g ./artifacts/hazforge-cli-0.0.7.tgz
 hazforge --version
 ```
 
 O arquivo inclui o executável compilado. Sua instalação requer dependências de runtime, mas não exige compilador TypeScript ou tsdown. A instalação global altera seu prefixo npm; os testes automatizados utilizam um prefixo temporário.
 
-A distribuição suportada utiliza um pacote pré-compilado do GitHub Releases. Ainda não existe release oficial. Depois que o proprietário publicar `v0.0.6`, o comando previsto será:
+A distribuição suportada utiliza um pacote pré-compilado do GitHub Releases. Ainda não existe release oficial. Depois que o proprietário publicar `v0.0.7`, o comando previsto será:
 
 ```bash
-npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.6/hazforge-cli-0.0.6.tgz
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.7/hazforge-cli-0.0.7.tgz
 ```
 
 Até a publicação, utilize o pacote local descrito acima. Baixe o arquivo e seu `.sha256` para verificar a integridade antes de instalar; consulte o [guia de releases](docs/releases.pt-BR.md) para exemplos em Linux, macOS e PowerShell. Para desinstalar:
@@ -86,7 +86,8 @@ O workflow manual **Prepare release draft** valida uma tag existente `vX.Y.Z` co
 | `hazforge info <skill[@version]>`                 | Consulta a versão mais recente ou uma versão estável exata publicada                         |
 | `hazforge search --help` / `hazforge info --help` | Exibe o uso dos comandos do registry                                                         |
 | `hazforge add <skill[@version]>` | Instala uma skill nova ou restaura sua versão declarada |
-| `hazforge remove <skill>` | Remove uma skill declarada após verificar alterações locais |
+| `hazforge remove <skill>` | Remove uma skill declarada, ou destinos escolhidos, após verificar alterações locais |
+| `--agent <id>` (`init`, `add`, `remove`) | Escolhe `codex` ou `claude`; pode ser repetido |
 | `hazforge update [skill]` | Atualiza uma ou todas as skills, sem downgrade |
 | `hazforge install` | Restaura as versões exatas declaradas no projeto e sincroniza `anvil.lock` |
 | `hazforge install --frozen-lockfile` | Instala exatamente a partir de `anvil.lock`, sem alterar metadados |
@@ -141,7 +142,7 @@ Prévia monocromática da inicialização:
 ║        ▀                                              ║
 ║                                                       ║
 ║           Forge your development workflow.            ║
-║                        v0.0.6                         ║
+║                        v0.0.7                         ║
 ╚═══════════════════════════════════════════════════════╝
 ```
 
@@ -157,7 +158,7 @@ As mensagens de carregamento acompanham etapas reais de registry, resolução de
 ᚷ ⠋ docker-best-practices: Downloading skill files... (4/19 files)
 ᚷ ⠙ docker-best-practices: Engraving the Anvil Manifest...
 
-  ✓ docker-best-practices  0.1.0  installed
+  ✓ docker-best-practices  0.1.0  Codex  installed
 
   1 installed · Anvil Manifest updated.
 
@@ -170,7 +171,7 @@ As duas primeiras linhas ilustram estados sucessivos de uma única linha de carr
 
 Em terminal interativo, `search`, `info` e `list` começam com um único cabeçalho no formato `<runa> <Título> · <mensagem temática>`. Tabelas, resumos e recomendações usam recuo de dois espaços. Linhas quebradas preservam a indentação, e a largura é medida em células do terminal, ignorando códigos de cor. Quando uma tabela não cabe, ela passa a registros verticais, sem truncar IDs, versões ou caminhos.
 
-- `list` complementa cada estado textual com um símbolo: `●` Present, `○` Missing, `◇` Unmanaged e `✗` Invalid. Mostra um resumo de uma linha sem contadores zerados e a localização padrão relativa ao projeto (`Location: .agents/skills`). Uma skill fora da localização padrão aparece individualmente. Recomendações aparecem apenas quando se aplicam: `install` para skills ausentes e `search` para projeto vazio.
+- `list` complementa cada estado textual com um símbolo: `●` Present, `○` Missing, `◇` Unmanaged e `✗` Invalid. Mostra um resumo de uma linha sem contadores zerados e a localização padrão relativa ao projeto (`Codex: .agents/skills`, `Claude: .claude/skills`). Uma skill fora da localização padrão aparece individualmente. Recomendações aparecem apenas quando se aplicam: `install` para skills ausentes e `search` para projeto vazio.
 - `info` mostra `skill · vX.Y.Z (latest)` ou `(latest is vA.B.C)`, a descrição recuada, os metadados `Versions`/`Commit`/`Path` alinhados e uma recomendação de `add` para a versão selecionada. O commit interativo é abreviado para 12 caracteres apenas na exibição; a resolução e os downloads sempre usam a referência completa.
 - `add`, `install`, `update` e `remove` mostram primeiro os resultados, depois um resumo técnico e por fim a mensagem temática. Linhas como `✓ skill  0.1.0 → 0.2.0  updated` são seguidas por um resumo como `1 updated · 1 unchanged · Anvil Manifest updated.` Contadores zerados são omitidos. O manifesto só é mencionado após uma escrita concluída e mantida. Falhas permanecem no stderr e são contadas no resumo, sem sucesso temático. A linha de carregamento é removida antes dos resultados.
 - Os rótulos do logger usam cores semânticas: Info em destaque, Success verde, Warning amarelo, Error vermelho e Debug cinza.
@@ -180,13 +181,14 @@ Em terminal interativo, `search`, `info` e `list` começam com um único cabeça
 ```text
 ᛗ Installed Skills · Behold the runes of your forge.
 
-  SKILL                       VERSION  STATUS
-  ──────────────────────────────────────────────
-  docker-best-practices       0.1.0    ● Present
-  java-api-logging-standards  0.1.0    ○ Missing
+  SKILL                       VERSION  CODEX      CLAUDE
+  ──────────────────────────────────────────────────────
+  docker-best-practices       0.1.0    ● Present  ● Present
+  java-api-logging-standards  0.1.0    ○ Missing  —
 
-  2 declared · 1 present · 1 missing
-  Location: .agents/skills
+  2 declared · 2 present installations · 1 missing installation
+  Codex: .agents/skills
+  Claude: .claude/skills
 
   → Run hazforge install to restore missing skills.
 ```
@@ -207,31 +209,46 @@ hazforge init --yes
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "name": "my-project",
   "version": "0.0.1",
   "description": "",
-  "agents": [],
-  "skills": {}
+  "agents": ["codex", "claude"],
+  "skills": {
+    "docker-best-practices": {
+      "version": "0.1.0",
+      "agents": ["codex", "claude"]
+    },
+    "java-api-logging-standards": {
+      "version": "0.1.0",
+      "agents": ["codex"]
+    }
+  }
 }
 ```
 
-| Campo           | Contrato                                                                               |
-| --------------- | -------------------------------------------------------------------------------------- |
-| `schemaVersion` | Inteiro obrigatório `1`; versões incompatíveis geram orientação                        |
-| `name`          | Letras minúsculas, números e hífens; início/fim alfanuméricos; obrigatório             |
-| `version`       | Versão SemVer exata do projeto; obrigatória; default `0.0.1`                           |
-| `description`   | String obrigatória, vazia por padrão                                                   |
-| `agents`        | Array obrigatório de strings; instalações acrescentam `codex` e preservam outros identificadores     |
-| `skills`        | Objeto obrigatório que associa IDs de skills a versões SemVer exatas, vazio por padrão |
+Projetos novos começam com `"skills": {}` e `"agents": ["codex"]`, salvo quando outros agentes são escolhidos.
 
-IDs de skills seguem o mesmo formato dos nomes de projetos; por exemplo, `"java-api-logging-standards": "0.1.0"`. Intervalos de versão são rejeitados. Pré-lançamentos e metadados de build válidos são aceitos. Campos desconhecidos, campos ausentes, tipos incorretos e JSON inválido são rejeitados pelo leitor/validador interno. Não existe comando público de validação.
+| Campo           | Contrato                                                                             |
+| --------------- | ------------------------------------------------------------------------------------ |
+| `schemaVersion` | `2`; o schema `1` continua sendo lido. Outras versões geram orientação               |
+| `name`          | Obrigatório; letras minúsculas, números e hífens, iniciando e terminando em letra ou número |
+| `version`       | SemVer exato obrigatório do projeto; padrão `0.0.1`                                  |
+| `description`   | String obrigatória, vazia por padrão                                                 |
+| `agents`        | Agentes do projeto e padrão do seletor; inclui todo destino de skill                 |
+| `skills`        | IDs de skills mapeados para `{ "version", "agents" }`; destinos não vazios e únicos  |
+
+O schema 2 rejeita chaves JSON duplicadas e IDs de destino sem suporte. Valores legados de `agents` sem suporte são preservados, informados nas operações de escrita e nunca usados como destino.
+
+**Migração do schema 1.** Uma declaração legada `"id": "versão"` significa destino Codex; diretórios nunca são usados para inferir outros. O arquivo só é reescrito como schema 2 pela primeira operação bem-sucedida que muda seu conteúdo, junto com a instalação e o lockfile. Operações somente de leitura, sem efeito, canceladas, com falha ou frozen preservam os bytes. A CLI `0.0.6` e anteriores não leem o schema 2.
+
+IDs de skills seguem o mesmo formato dos nomes de projetos; como `java-api-logging-standards`. Intervalos de versão são rejeitados. Pré-lançamentos e metadados de build válidos são aceitos. Campos desconhecidos, campos ausentes, tipos incorretos e JSON inválido são rejeitados pelo leitor/validador interno. Não existe comando público de validação.
 
 A inicialização interativa solicita nome, versão e descrição. O nome sugerido vem do diretório atual: acentos são removidos, letras são convertidas para minúsculas, sequências incompatíveis viram hífens e hífens das extremidades são retirados. Um nome inutilizável resulta em `my-project`. `--yes` aceita esses defaults sem interação. Sem stdin/stdout interativos, em CI ou com `TERM=dumb`, a inicialização exige `--yes`; caso contrário, falha com código 1. Cancelamento encerra com código 130 e não cria arquivos.
 
 A criação é restrita ao diretório atual e recusa qualquer entrada `anvil.json` ou `anvil.lock` existente, incluindo JSON inválido, diretórios e links simbólicos. O lockfile vazio é publicado primeiro e retirado se o manifesto não puder ser criado. Não existe `--force`. O JSON utiliza UTF-8, indentação de dois espaços e newline final. Um temporário completo e fechado é publicado por hard link exclusivo, protegendo contra criação concorrente e destinos parcialmente escritos. Filesystems sem suporte a hard links falham de forma segura. Temporários são removidos nas falhas tratadas; encerramento abrupto pode deixar um arquivo `.anvil-*.tmp`. Falhas de limpeza são reportadas, inclusive quando o manifesto já foi criado. Não há varredura automática de limpeza.
 
-A inicialização não faz requisições de rede nem instala skills. O gerenciamento descrito abaixo utiliza o manifesto existente. Dependências transitivas, intervalos de versão e migrações de schema do manifesto permanecem fora do escopo.
+A inicialização não faz requisições de rede nem instala skills. O gerenciamento descrito abaixo utiliza o manifesto existente. Dependências transitivas e intervalos de versão permanecem fora do escopo.
 
 ## Registry oficial de skills
 
@@ -271,7 +288,7 @@ O gerenciamento local está descrito a seguir. Ranges de versão e configuraçã
 
 ## Gerenciamento local de skills
 
-Execute os comandos no diretório que contém `anvil.json`; não há busca em diretórios ancestrais nem inicialização automática. Todos os comandos oferecem `--help`. O suporte exclusivo ao Codex consiste em disponibilizar arquivos em `.agents/skills/<id>/`; não exige autenticação, instalação do Codex, API, SDK ou execução de agente.
+Execute os comandos no diretório que contém `anvil.json`; não há busca em diretórios ancestrais nem inicialização automática. Todos os comandos oferecem `--help`. O suporte a agentes consiste em disponibilizar arquivos nas raízes descritas em [Múltiplos agentes](#múltiplos-agentes); não exige autenticação, instalação do agente, API, SDK ou execução de agente.
 
 ```bash
 hazforge init --yes
@@ -286,7 +303,7 @@ hazforge remove docker-best-practices
 
 `add` instala `latest` para dependências novas. Para uma skill já declarada, `add <skill>` respeita a versão fixada: informa se presente ou restaura se o diretório estiver ausente. Uma versão explícita diferente exige `update`, que aceita somente versões superiores disponíveis como `latest`. `install` restaura versões exatas e verifica o conteúdo das presentes, sem substituí-lo. Uma instalação ausente em `update` exige `install`. Manifestos sem dependências encerram `install` e `update` com sucesso, sem rede.
 
-Instalações acrescentam `codex` a `agents` sem duplicação, preservando outros agentes e os demais campos. Remoção não retira `codex`. As versões do projeto, schema e CLI não são alteradas pelo gerenciamento. O schema Anvil permanece em 1: continua aceitando SemVer exato, enquanto o Registry v1 publica apenas versões estáveis `X.Y.Z`. Uma dependência sem versão publicada não é substituída silenciosamente.
+Instalações acrescentam os destinos escolhidos a `agents` sem duplicação, preservando outros valores e os demais campos. A remoção os mantém. As versões do projeto, schema e CLI não são alteradas pelo gerenciamento. O schema Anvil aceita SemVer exato, enquanto o Registry v1 publica apenas versões estáveis `X.Y.Z`. Uma dependência sem versão publicada não é substituída silenciosamente.
 
 `list` exibe identificador, versão declarada, caminho e `Present`, `Missing`, `Unmanaged` ou `Invalid`. `Present` confirma a presença estrutural do diretório e de `SKILL.md`; não comprova a versão real ou integridade criptográfica. Entradas inseguras são `Invalid` e não são seguidas. A listagem não consulta a rede nem modifica o manifesto.
 
@@ -304,9 +321,45 @@ O diretório temporário `.anvil-operation` impede mutações simultâneas do Ha
 
 Falhas comuns revertem a skill em andamento; sucessos anteriores em lote podem permanecer, com resumo e código 1 se houver falhas. Ctrl+C reverte todas as mudanças do lote antes do limite final de commit, limpa os recursos próprios e retorna 130. Depois desse limite, o lote já está concluído. Prompts e confirmação existem apenas no menu; comandos explícitos não pedem confirmação. Sucessos são apresentados após a conclusão; em CI e pipes, a saída contém somente informação técnica. Falhas de rollback são reportadas com código não zero e instruções de recuperação.
 
-Não existe atomicidade global entre diretórios e manifesto nem proteção absoluta contra outro programa modificando os caminhos durante a operação. SIGKILL, falhas do sistema e quedas de energia podem deixar backups, manifesto temporário ou arquivos em transição. Resíduos bloqueiam novas operações e não são removidos automaticamente. Para recuperar: confirme que nenhuma operação está ativa; preserve uma cópia dos arquivos atuais e de `.anvil-operation`; revise `original-anvil.json`, `original-anvil.lock`, `change-*/previous-anvil.json`, `change-*/previous-anvil.lock` e `change-*/backup`; restaure os pares de conteúdo/versão necessários sem sobrescrever alterações externas; remova o resíduo somente após conferir a consistência e execute `hazforge list`. Não apague backups desconhecidos para contornar o bloqueio.
+Não existe atomicidade global entre diretórios e manifesto nem proteção absoluta contra outro programa modificando os caminhos durante a operação. SIGKILL, falhas do sistema e quedas de energia podem deixar backups, manifesto temporário ou arquivos em transição. Resíduos bloqueiam novas operações e não são removidos automaticamente. Para recuperar: confirme que nenhuma operação está ativa; preserve uma cópia dos arquivos atuais e de `.anvil-operation`; revise `original-anvil.json`, `original-anvil.lock`, `change-*/previous-anvil.json`, `change-*/previous-anvil.lock` e `change-*/backup*` (`backup` é o Codex, `backup-claude` é o Claude Code); restaure os pares de conteúdo/versão necessários sem sobrescrever alterações externas; remova o resíduo somente após conferir a consistência e execute `hazforge list`. Não apague backups desconhecidos para contornar o bloqueio.
 
-Abra uma nova sessão do Codex no projeto após instalar e confira a descoberta e seleção explícita da skill, por exemplo `$java-api-logging-standards`. Hazforge não executa Codex nem concede permissões adicionais. Instalação global de skills, outros agentes, `.hazforge`, cache persistente, adoção e downgrades explícitos não são implementados.
+Abra uma nova sessão do Codex no projeto após instalar e confira a descoberta e seleção explícita da skill, por exemplo `$java-api-logging-standards`. Hazforge não executa Codex nem concede permissões adicionais. Instalação global de skills, outros agentes além desses, `.hazforge`, cache persistente, adoção e downgrades explícitos não são implementados.
+
+## Múltiplos agentes
+
+| ID do agente | Agente       | Raiz das skills no projeto |
+| ------------ | ------------ | -------------------------- |
+| `codex`      | OpenAI Codex | `.agents/skills/`          |
+| `claude`     | Claude Code  | `.claude/skills/`          |
+
+Cada skill declara os próprios destinos. Cada destino recebe uma cópia completa e independente em `<raiz>/<skill-id>/`; não há links simbólicos, transformação de conteúdo nem instalação global. Nenhum dos agentes precisa estar instalado ou em execução.
+
+Em um terminal interativo, `add`, `remove` e `init` sem `--agent` mostram um seletor com checkboxes: setas movem, Espaço marca, Enter confirma, e ao menos um agente é obrigatório. O cancelamento não altera nada. `add` pré-seleciona os destinos declarados da skill, ou os agentes configurados no projeto, ou o Codex. Ele é aditivo: um destino existente desmarcado é mantido e informado. `remove` oferece apenas os destinos declarados, todos pré-selecionados. `HAZFORGE_ASCII=1` desenha `[x]` e `[ ]`.
+
+```bash
+hazforge add docker-best-practices --agent codex
+hazforge add docker-best-practices --agent claude
+hazforge add docker-best-practices --agent codex --agent claude
+hazforge remove docker-best-practices --agent claude
+hazforge init --yes --agent codex --agent claude
+hazforge install --frozen-lockfile
+```
+
+`--agent` pode ser repetido; valores desconhecidos ou duplicados falham antes de qualquer alteração, e `remove` rejeita um destino que a skill não declara.
+
+**Sem terminal e sem `--agent`:**
+
+- `add` mantém os destinos de uma skill existente. Uma skill nova usa o Codex em projetos legados (schema 1); em projetos com schema 2 usa o único agente configurado, ou o Codex quando não há nenhum, e **exige `--agent` quando há vários**.
+- `remove` remove **todos** os destinos declarados.
+- `init --yes` configura o Codex.
+
+Todos os destinos de uma skill compartilham uma versão exata e uma entrada no `anvil.lock`; o formato do lockfile não mudou, e adicionar ou remover um destino não o altera (apenas a remoção do último destino apaga a entrada). Cada versão é baixada uma vez por operação. `install` restaura exatamente os destinos declarados, nunca um diretório não declarado. `update` altera todos os destinos juntos e pede `install` antes quando algum está ausente. Um destino modificado ou não gerenciado bloqueia a skill em todos os destinos. `add` também verifica os destinos instalados contra o digest do lock antes de considerá-los inalterados.
+
+`list` mostra uma coluna por agente; `—` (ASCII `-`) significa não declarado e ausente. Sem terminal, projetos que envolvem apenas o Codex mantêm a saída anterior byte a byte; caso contrário, cada entrada e resultado informa o agente, como `[claude]`. Skills que já existam em `.claude/skills/` aparecem como `Unmanaged`.
+
+Um link simbólico em uma raiz de skills (por exemplo, `.claude/skills` apontando para `.agents/skills`) nunca é seguido: operações para aquele agente falham, `list` informa `Invalid` e os demais agentes continuam funcionando.
+
+No Claude Code, uma skill pessoal tem precedência sobre uma skill de projeto com o mesmo nome. A descoberta nativa nos dois agentes não foi verificada.
 
 ## Anvil Lock
 
@@ -381,13 +434,14 @@ As gravações do lockfile reutilizam o mutex do projeto, o staging e as proteç
 - `src/ui`: identidade centralizada, banner, detecção de capacidades, prompts e logging por severidade.
 - `src/metadata.ts` e `src/schemas`: metadados do pacote e validação estrita de manifesto, lockfile, registry, caminhos de skills, árvores e frontmatter.
 - `src/domain`: contratos de manifesto, lockfile, registry e skills, defaults, normalização do nome do projeto, comparação de versões estáveis, estados de skills e erros identificáveis.
+- `src/infrastructure/agents`: registro dos agentes suportados e resolução segura de destinos.
 - `src/application`: inicialização do manifesto, descoberta no registry e casos de uso compartilhados de add/install/update/remove/list.
 - `src/infrastructure/filesystem`: persistência do manifesto e do lockfile, inspeção local segura de skills, verificação de integridade e transações de filesystem.
 - `src/infrastructure/registry`: configuração HTTP centralizada, consulta limitada e reutilização na sessão.
 - `src/infrastructure/skills`: consulta de árvores Git imutáveis, download completo de skills e verificação de conteúdo.
 - `tests/unit` e `tests/integration`: testes unitários focados e testes do executável compilado.
 
-Aplicação e domínio contêm as regras do manifesto, descoberta e gerenciamento; infraestrutura contém HTTP, download, inspeção local e transações de filesystem. Adaptadores de agentes serão adicionados somente quando uma funcionalidade autorizada exigir. Não existem módulos de preenchimento. O domínio deve permanecer independente de bibliotecas de terminal. Não há telemetria nem coleta de credenciais. Descoberta e gerenciamento consultam a rede quando necessário; `list` funciona offline. O destino Codex é centralizado, sem adaptadores genéricos de agentes.
+Aplicação e domínio contêm as regras do manifesto, descoberta e gerenciamento; infraestrutura contém HTTP, download, inspeção local e transações de filesystem. Os agentes suportados são registrados em `src/infrastructure/agents`. Não existem módulos de preenchimento. O domínio deve permanecer independente de bibliotecas de terminal. Não há telemetria nem coleta de credenciais. Descoberta e gerenciamento consultam a rede quando necessário; `list` funciona offline.
 
 ## Desenvolvimento
 
@@ -415,7 +469,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.6.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.7.tgz
 ```
 
 Os scripts de teste compilam primeiro para que a integração execute um artefato atualizado. Os testes cobrem saída, consistência de versão, argumentos inválidos, interatividade, cancelamento, política de cores e banners estreitos, sem serviços externos. A cobertura mede imports do código-fonte no processo de testes; os testes do compilado em subprocessos não contribuem para a cobertura do fonte.
@@ -433,7 +487,8 @@ Versões previstas e estado da implementação são informações independentes;
 | `0.0.3`              | Registry Integration | Implementado                         |
 | `0.0.4`              | Skill Manager        | Implementado                        |
 | `0.0.5`              | Terminal Visual Refinement | Implementado                         |
-| `0.0.6`              | Anvil Lock           | Implementado; versão atual do pacote |
+| `0.0.6`              | Anvil Lock           | Implementado                         |
+| `0.0.7`              | Multi-Agent Skill Installation | Implementado; versão atual do pacote |
 | `0.1.0` (prevista)   | First Public Release | Planejado                            |
 
 ## Contribuição

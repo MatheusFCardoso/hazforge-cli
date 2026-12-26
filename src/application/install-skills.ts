@@ -1,5 +1,8 @@
 import { reportProgress } from '../domain/operation-progress.js';
 import type { ProgressObserver } from '../domain/operation-progress.js';
+import { supportedAgents } from '../domain/agent.js';
+import type { AgentId } from '../domain/agent.js';
+import { withSkill } from '../domain/anvil.js';
 import type { AnvilManifest } from '../domain/anvil.js';
 import {
   compareLock,
@@ -27,8 +30,8 @@ import {
 import { resolveSkillRelease } from './resolve-skill-release.js';
 import {
   downloadVerifiedSkill,
-  installedManifest,
   processSkillBatch,
+  resultAgent,
   targetDirectory,
   withSkillTransaction,
 } from './skill-operation.js';
@@ -68,6 +71,13 @@ export function assertSynchronizedLock(
   );
 }
 
+export function declaredAgentScope(manifest: AnvilManifest): AgentId[] {
+  const declared = supportedAgents(
+    Object.values(manifest.skills).flatMap((skill) => skill.agents),
+  );
+  return declared.length ? declared : ['codex'];
+}
+
 /** Validates frozen preconditions before any filesystem mutation. */
 async function assertFrozenProject(directory: string): Promise<void> {
   const root = await projectRoot(directory);
@@ -94,7 +104,7 @@ export async function installSkills(
       const declared = transaction.manifest.skills;
       const ids = Object.keys(declared);
       const pinned = (id: string) =>
-        pinnedSkill(transaction.lockfile, id, declared[id]!);
+        pinnedSkill(transaction.lockfile, id, declared[id]!.version);
       let registry: Registry | undefined;
       if (!frozenLockfile && ids.some((id) => !pinned(id))) {
         reportProgress(progress, { stage: 'registry' });
@@ -106,29 +116,51 @@ export async function installSkills(
         ids,
         signal,
         async (id) => {
-          const version = transaction.manifest.skills[id]!;
-          const path = await targetDirectory(transaction, id);
+          const { version, agents } = transaction.manifest.skills[id]!;
           const entry = pinned(id);
-          if (await entryStat(path)) {
+          // Every destination is inspected before any of them is restored.
+          const present: string[] = [];
+          const missing: AgentId[] = [];
+          for (const agent of agents) {
+            const path = await targetDirectory(transaction, id, agent);
+            if (!(await entryStat(path))) {
+              missing.push(agent);
+              continue;
+            }
             if ((await localSkillStatus(path)) !== 'Present')
               throw new SkillError(
                 'modified',
                 `Existing skill "${id}" is incomplete or unsafe. Existing content was preserved.`,
               );
-            if (entry) {
+            present.push(path);
+          }
+          const release = entry
+            ? lockedRelease(entry)
+            : resolveSkillRelease(registry!, id, version).release;
+          let expected = entry?.integrity;
+          if (entry)
+            for (const path of present) {
               reportProgress(progress, { stage: 'integrity', id });
               await verifyLockedSkill(path, entry.integrity);
-              return { id, version, status: 'present' };
             }
-            const { release } = resolveSkillRelease(registry!, id, version);
+          else if (present.length) {
             reportProgress(progress, { stage: 'tree', id });
-            const tree = await source.getTree(release, signal);
-            reportProgress(progress, { stage: 'check-local', id });
-            const recorded = lockEntry(
+            const published = await source.getTree(release, signal);
+            for (const path of present) {
+              reportProgress(progress, { stage: 'check-local', id });
+              expected = await verifiedLocalIntegrity(path, published);
+            }
+          }
+          const restored = (): SkillResult[] =>
+            agents.map((agent) => ({
+              id,
               version,
-              release,
-              await verifiedLocalIntegrity(path, tree),
-            );
+              status: missing.includes(agent) ? 'installed' : 'present',
+              ...resultAgent(agents, agent),
+            }));
+          if (!missing.length) {
+            if (entry) return restored();
+            const recorded = lockEntry(version, release, expected!);
             if (legacy) resolved.set(id, recorded);
             else
               await transaction.writeMetadata(
@@ -138,18 +170,15 @@ export async function installSkills(
                 },
                 id,
               );
-            return { id, version, status: 'present' };
+            return restored();
           }
-          const release = entry
-            ? lockedRelease(entry)
-            : resolveSkillRelease(registry!, id, version).release;
           const { tree, content, integrity } = await downloadVerifiedSkill(
             source,
             id,
             release,
             signal,
             progress,
-            entry?.integrity,
+            expected,
           );
           const recorded = lockEntry(version, release, integrity);
           await transaction.apply(
@@ -157,17 +186,22 @@ export async function installSkills(
             {
               manifest: frozenLockfile
                 ? transaction.manifest
-                : installedManifest(transaction.manifest, id, version),
+                : withSkill(transaction.manifest, id, version, agents),
               ...(legacy || entry
                 ? {}
                 : {
                     lockfile: withLockEntry(transaction.lockfile, id, recorded),
                   }),
             },
-            { newTree: tree, content, integrity },
+            missing.map((agent) => ({
+              agent,
+              newTree: tree,
+              content,
+              integrity,
+            })),
           );
           if (legacy) resolved.set(id, recorded);
-          return { id, version, status: 'installed' };
+          return restored();
         },
         progress,
       );
@@ -195,5 +229,6 @@ export async function installSkills(
       return results;
     },
     progress,
+    declaredAgentScope,
   );
 }

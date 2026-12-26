@@ -52,7 +52,7 @@ describe('lockfile presentation', () => {
         80,
       ),
     ).toBe(
-      '  ✓ a  0.1.0  installed\n\n  1 installed · Anvil Manifest updated. · Anvil Lock updated.\n',
+      '  ✓ a  0.1.0  Codex  installed\n\n  1 installed · Anvil Manifest updated. · Anvil Lock updated.\n',
     );
   });
   it('seals a frozen installation that only verified skills', async () => {

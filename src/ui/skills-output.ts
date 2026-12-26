@@ -1,7 +1,7 @@
 import { join, relative, isAbsolute, sep } from 'node:path';
 import { operationRune, presentationSymbol, statusSymbol } from './runes.js';
 import type { ForgeOperation, PresentationSymbol } from './runes.js';
-import { codexSkillsPath } from '../domain/skill.js';
+import { agentDefinitions, agentIds } from '../domain/agent.js';
 import type {
   LocalSkill,
   LocalSkillStatus,
@@ -261,11 +261,9 @@ function statusStyle(status: LocalSkillStatus): TextStyle {
         : theme.metal;
 }
 
-const standardLocation = codexSkillsPath.join('/');
-
-/** Project root of a skill path in the standard location, if it is one. */
+/** Project root of a skill path in its agent's standard location, if any. */
 function standardRoot(skill: LocalSkill): string | undefined {
-  const base = join(...codexSkillsPath);
+  const base = join(...agentDefinitions[skill.agent ?? 'codex'].skillsPath);
   for (const suffix of [join(base, skill.id), base])
     if (skill.path.endsWith(`${sep}${suffix}`))
       return skill.path.slice(0, -suffix.length - 1);
@@ -278,14 +276,20 @@ function locationLines(
 ): string[] {
   const roots = skills.map(standardRoot);
   const root = roots.find((value) => value !== undefined);
-  const external = skills.filter(
-    (_skill, index) => roots[index] === undefined || roots[index] !== root,
-  );
-  const lines =
-    external.length < skills.length
-      ? [indented(`Location: ${standardLocation}`, columns, 2)]
-      : [];
-  for (const skill of external) {
+  const standard = (index: number) =>
+    roots[index] !== undefined && roots[index] === root;
+  const lines: string[] = [];
+  for (const agent of agentIds)
+    if (
+      skills.some(
+        (skill, index) => (skill.agent ?? 'codex') === agent && standard(index),
+      )
+    ) {
+      const { shortName, skillsPath } = agentDefinitions[agent];
+      lines.push(indented(`${shortName}: ${skillsPath.join('/')}`, columns, 2));
+    }
+  for (const [index, skill] of skills.entries()) {
+    if (standard(index)) continue;
     const path = root === undefined ? skill.path : relative(root, skill.path);
     const shown =
       root === undefined || path.startsWith('..') || isAbsolute(path)
@@ -294,6 +298,12 @@ function locationLines(
     lines.push(indented(`${skill.id}: ${shown}`, columns, 2));
   }
   return lines.map((line) => styleLines(line, stdoutTheme().metal));
+}
+
+function declaredCount(skills: readonly LocalSkill[]): number {
+  return new Set(
+    skills.filter((skill) => skill.version !== undefined).map(({ id }) => id),
+  ).size;
 }
 
 function renderInteractiveLocalSkills(
@@ -322,36 +332,57 @@ function renderInteractiveLocalSkills(
       '',
     ].join('\n');
   const ascii = useAscii();
+  const rows = [...new Set(skills.map(({ id }) => id))].map((id) => {
+    const entries = skills.filter((skill) => skill.id === id);
+    return {
+      id,
+      version: entries.find((skill) => skill.version !== undefined)?.version,
+      statuses: agentIds.map(
+        (agent) =>
+          entries.find((skill) => (skill.agent ?? 'codex') === agent)?.status,
+      ),
+    };
+  });
+  const absent = ascii ? '-' : '—';
   const counters = [
-    [skills.filter((skill) => skill.version !== undefined).length, 'declared'],
-    ...localStatuses.map(
-      (status) =>
-        [
-          skills.filter((skill) => skill.status === status).length,
-          status.toLowerCase(),
-        ] as const,
-    ),
-  ] as const;
+    ...(declaredCount(skills) ? [`${declaredCount(skills)} declared`] : []),
+    ...localStatuses.flatMap((status) => {
+      const count = skills.filter((skill) => skill.status === status).length;
+      return count
+        ? [
+            `${count} ${status.toLowerCase()} ${count === 1 ? 'installation' : 'installations'}`,
+          ]
+        : [];
+    }),
+  ];
   const lines = [
     header,
     '',
     renderSkillTable(
-      ['SKILL', 'VERSION', 'STATUS'],
-      skills.map((skill) => [
-        skill.id,
-        skill.version ?? '-',
-        `${statusSymbol(skill.status, ascii)} ${skill.status}`,
+      [
+        'SKILL',
+        'VERSION',
+        ...agentIds.map((agent) =>
+          agentDefinitions[agent].shortName.toUpperCase(),
+        ),
+      ],
+      rows.map((row) => [
+        row.id,
+        row.version ?? '-',
+        ...row.statuses.map((status) =>
+          status ? `${statusSymbol(status, ascii)} ${status}` : absent,
+        ),
       ]),
       columns,
-      { rowStyle: (row) => statusStyle(skills[row]!.status) },
+      {
+        cellStyle: (row, column) => {
+          const status = rows[row]!.statuses[column - 2];
+          return status ? statusStyle(status) : stdoutTheme().metal;
+        },
+      },
     ),
     '',
-    summary(
-      counters
-        .filter(([count]) => count > 0)
-        .map(([count, label]) => `${count} ${label}`),
-      columns,
-    ),
+    summary(counters, columns),
     ...locationLines(skills, columns),
   ];
   if (skills.some((skill) => skill.status === 'Missing'))
@@ -373,13 +404,12 @@ export function renderLocalSkills(
   const lines = ['Skills', ''];
   for (const skill of skills)
     lines.push(
-      terminalText(`${skill.id}  ${skill.version ?? '-'}  ${skill.status}`),
+      terminalText(
+        `${skill.id}  ${skill.version ?? '-'}  ${skill.status}${skill.agent ? `  [${skill.agent}]` : ''}`,
+      ),
       `  ${terminalText(skill.path)}`,
     );
-  lines.push(
-    '',
-    `${skills.filter((skill) => skill.version !== undefined).length} declared skills.`,
-  );
+  lines.push('', `${declaredCount(skills)} declared skills.`);
   for (const status of localStatuses)
     lines.push(
       `${skills.filter((skill) => skill.status === status).length} ${status.toLowerCase()}.`,
@@ -451,6 +481,7 @@ export function renderSkillResults(
           result.version
             ? `${result.previousVersion} ${arrow} ${result.version}`
             : (result.version ?? '-'),
+        agent: agentDefinitions[result.agent ?? 'codex'].shortName,
         label: changed ? result.status : 'unchanged',
         style: changed ? theme.success : theme.metal,
       };
@@ -460,14 +491,17 @@ export function renderSkillResults(
     0,
     ...rows.map((row) => visibleWidth(row.version)),
   );
+  const agentWidth = Math.max(0, ...rows.map((row) => visibleWidth(row.agent)));
   const prefix = `${interactiveIndent}${check} `;
-  const fits = visibleWidth(prefix) + idWidth + versionWidth + 4 + 9 <= columns;
+  const fits =
+    visibleWidth(prefix) + idWidth + versionWidth + agentWidth + 6 + 9 <=
+    columns;
   const lines = rows.map((row) =>
     fits
-      ? `${interactiveIndent}${theme.success(check)} ${theme.gold(row.id)}${' '.repeat(idWidth - visibleWidth(row.id) + 2)}${theme.accent(row.version)}${' '.repeat(versionWidth - visibleWidth(row.version) + 2)}${row.style(row.label)}`
+      ? `${interactiveIndent}${theme.success(check)} ${theme.gold(row.id)}${' '.repeat(idWidth - visibleWidth(row.id) + 2)}${theme.accent(row.version)}${' '.repeat(versionWidth - visibleWidth(row.version) + 2)}${theme.metal(row.agent)}${' '.repeat(agentWidth - visibleWidth(row.agent) + 2)}${row.style(row.label)}`
       : styleLines(
           wrapTerminalLine(
-            `${prefix}${row.id}  ${row.version}  ${row.label}`,
+            `${prefix}${row.id}  ${row.version}  ${row.agent}  ${row.label}`,
             columns,
             { hangingIndent: visibleWidth(check) + 1 },
           ),

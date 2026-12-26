@@ -86,7 +86,9 @@ export function compareLock(
   const missing = declared.filter((id) => !lockedSkill(lock, id));
   const changed = declared.filter((id) => {
     const entry = lockedSkill(lock, id);
-    return entry !== undefined && entry.version !== manifest.skills[id];
+    return (
+      entry !== undefined && entry.version !== manifest.skills[id]!.version
+    );
   });
   const obsolete = Object.keys(lock.skills)
     .filter((id) => !Object.hasOwn(manifest.skills, id))

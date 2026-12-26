@@ -6,6 +6,20 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Project-local skills for Claude Code (`.claude/skills/`) alongside OpenAI Codex, with per-skill targets chosen through a checkbox selector (ASCII `[x]`/`[ ]`) or the repeatable `--agent <id>` option of `init`, `add` and `remove`.
+- Anvil Manifest schema 2 with per-skill `version` and `agents`. Schema 1 is still read as Codex and migrates only on a successful content change.
+- Multi-destination transactions: one download and lock entry per skill, verification of every destination and rollback of all of them.
+- `@clack/core` 1.6.0 as a direct dependency (already installed through `@clack/prompts`) for the ASCII selector.
+
+### Changed
+
+- Updated the CLI package and root lockfile versions to `0.0.7` with owner approval for Multi-Agent Skill Installation; synchronized current documentation and archive examples without creating an official release.
+- `init` records `agents: ["codex"]` by default. Interactive `add` and `remove` ask for targets.
+- Interactive `list` has one column per agent and counts installations; interactive results name the agent. Non-interactive output of Codex-only projects is unchanged; other projects add `[codex]`/`[claude]`.
+- `add` verifies installed content against the locked digest before reporting it as already installed.
+- Skills found in `.claude/skills/` are listed. Help and About no longer describe Codex only.
+- Writes that change nothing semantically no longer reformat `anvil.json` or `anvil.lock`.
+
 - `anvil.lock` (lockfile v1): a strict, deterministic record of each declared skill's immutable commit, path and canonical SHA-256 content digest. It is created by `init`, maintained by `add`, `update`, `remove` and `install`, and never read or written by `list`, `search` or `info`.
 - `hazforge install --frozen-lockfile`: installs only from a valid, synchronized lockfile, never resolves versions or writes `anvil.json`/`anvil.lock`, verifies all content and restores missing skills from pinned sources.
 - Canonical skill integrity algorithm `hazforge-skill-integrity-v1`, using UTF-8 byte path ordering, length-prefixed path/content framing and padded Base64 digests. It is verified before staging, after staging and before existing content is treated as unchanged, removed or replaced.

@@ -55,7 +55,7 @@ describe('compiled Anvil initialization', () => {
       );
       expect(result.stderr).toBe('');
       expect(await fs.readFile(join(directory, 'anvil.json'), 'utf8')).toBe(
-        '{\n  "schemaVersion": 1,\n  "name": "my-anvil-project",\n  "version": "0.0.1",\n  "description": "",\n  "agents": [],\n  "skills": {}\n}\n',
+        '{\n  "schemaVersion": 2,\n  "name": "my-anvil-project",\n  "version": "0.0.1",\n  "description": "",\n  "agents": [\n    "codex"\n  ],\n  "skills": {}\n}\n',
       );
       expect(await fs.readFile(join(directory, 'anvil.lock'), 'utf8')).toBe(
         '{\n  "lockfileVersion": 1,\n  "skills": {}\n}\n',
@@ -169,7 +169,7 @@ describe('compiled Anvil initialization', () => {
     expect(
       JSON.parse(await fs.readFile(join(directory, 'anvil.json'), 'utf8'))
         .schemaVersion,
-    ).toBe(1);
+    ).toBe(2);
     expect((await fs.readdir(directory)).sort()).toEqual([
       'anvil.json',
       'anvil.lock',

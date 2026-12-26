@@ -106,7 +106,7 @@ describe('compiled anvil.lock workflow', () => {
     const manifest = JSON.parse(
       await fs.readFile(join(directory, 'anvil.json'), 'utf8'),
     );
-    manifest.skills['rune-two'] = '0.1.0';
+    manifest.skills['rune-two'] = { version: '0.1.0', agents: ['codex'] };
     await fs.writeFile(
       join(directory, 'anvil.json'),
       JSON.stringify(manifest, null, 2) + '\n',
@@ -133,7 +133,7 @@ describe('compiled anvil.lock workflow', () => {
     const manifest = JSON.parse(
       await fs.readFile(join(directory, 'anvil.json'), 'utf8'),
     );
-    manifest.skills['rune-two'] = '0.1.0';
+    manifest.skills['rune-two'] = { version: '0.1.0', agents: ['codex'] };
     await fs.writeFile(
       join(directory, 'anvil.json'),
       JSON.stringify(manifest, null, 2) + '\n',

@@ -8,11 +8,11 @@ Hazforge CLI is the command-line foundation of the Hazforge ecosystem, a develop
 
 ## Status and scope
 
-The CLI already provides the Anvil Manifest, official registry search and information, project-local skill management for OpenAI Codex (installation, restoration, updates, removal and listing) and the Anvil Lock (`anvil.lock`) for reproducible, integrity-verified installations, including `install --frozen-lockfile`.
+The CLI already provides the Anvil Manifest, official registry search and information, project-local skill management for OpenAI Codex and Claude Code (installation, restoration, updates, removal and listing) and the Anvil Lock (`anvil.lock`) for reproducible, integrity-verified installations, including `install --frozen-lockfile`.
 
-Support for other agents and global skill installation remain planned.
+Support for further agents and global skill installation are not implemented.
 
-The current package version is `0.0.6`. No official release has been published yet.
+The current package version is `0.0.7`. No official release has been published yet.
 
 ## Stack and requirements
 
@@ -46,16 +46,16 @@ cd hazforge-cli
 npm ci
 npm run build
 npm run pack:release
-npm install -g ./artifacts/hazforge-cli-0.0.6.tgz
+npm install -g ./artifacts/hazforge-cli-0.0.7.tgz
 hazforge --version
 ```
 
 The archive includes the compiled executable. Installing it requires runtime dependencies, but no TypeScript compiler or tsdown. Global installation changes your npm prefix; automated checks use a temporary prefix instead.
 
-The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.6`, the intended installation command is:
+The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.7`, the intended installation command is:
 
 ```bash
-npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.6/hazforge-cli-0.0.6.tgz
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.7/hazforge-cli-0.0.7.tgz
 ```
 
 Until publication, use the local archive workflow above. Download the archive and its `.sha256` sidecar to verify integrity before installation; see the [release guide](docs/releases.md) for Linux, macOS and PowerShell examples. To uninstall:
@@ -86,7 +86,8 @@ The manually dispatched **Prepare release draft** workflow validates an existing
 | `hazforge info <skill[@version]>`                 | Inspects the latest or an exact stable published version                           |
 | `hazforge search --help` / `hazforge info --help` | Prints registry command usage                                                      |
 | `hazforge add <skill[@version]>` | Installs a new skill or restores its declared version |
-| `hazforge remove <skill>` | Removes a declared skill after checking local modifications |
+| `hazforge remove <skill>` | Removes a declared skill, or selected targets, after checking local modifications |
+| `--agent <id>` (`init`, `add`, `remove`) | Chooses `codex` or `claude`; repeatable |
 | `hazforge update [skill]` | Updates one or all skills without downgrading |
 | `hazforge install` | Restores the project's exact declared versions and synchronizes `anvil.lock` |
 | `hazforge install --frozen-lockfile` | Installs exactly from `anvil.lock`, without changing metadata |
@@ -141,7 +142,7 @@ Monochrome startup preview:
 ║        ▀                                              ║
 ║                                                       ║
 ║           Forge your development workflow.            ║
-║                        v0.0.6                         ║
+║                        v0.0.7                         ║
 ╚═══════════════════════════════════════════════════════╝
 ```
 
@@ -157,7 +158,7 @@ Loading messages follow real registry, version resolution, download, validation,
 ᚷ ⠋ docker-best-practices: Downloading skill files... (4/19 files)
 ᚷ ⠙ docker-best-practices: Engraving the Anvil Manifest...
 
-  ✓ docker-best-practices  0.1.0  installed
+  ✓ docker-best-practices  0.1.0  Codex  installed
 
   1 installed · Anvil Manifest updated.
 
@@ -170,7 +171,7 @@ The first two lines illustrate successive states of one loading line. Cancellati
 
 In an interactive terminal, `search`, `info` and `list` open with a single header in the form `<rune> <Title> · <thematic message>`. Tables, summaries and recommendations use a two-space margin. Wrapped lines keep their indentation, and widths are measured in terminal cells, ignoring color codes. When a table does not fit, it falls back to vertical records without truncating IDs, versions or paths.
 
-- `list` complements each textual status with a symbol: `●` Present, `○` Missing, `◇` Unmanaged and `✗` Invalid. It shows a one-line summary without zero counters and the standard location relative to the project (`Location: .agents/skills`). A skill outside the standard location is listed individually. A recommendation appears only when applicable: `install` for missing skills, `search` for an empty project.
+- `list` complements each textual status with a symbol: `●` Present, `○` Missing, `◇` Unmanaged and `✗` Invalid. It shows a one-line summary without zero counters and the standard location relative to the project (`Codex: .agents/skills`, `Claude: .claude/skills`). A skill outside the standard location is listed individually. A recommendation appears only when applicable: `install` for missing skills, `search` for an empty project.
 - `info` shows `skill · vX.Y.Z (latest)` or `(latest is vA.B.C)`, an indented description, aligned `Versions`/`Commit`/`Path` metadata and an `add` recommendation for the selected version. The interactive commit is abbreviated to 12 characters for display only; resolution and downloads always use the complete reference.
 - `add`, `install`, `update` and `remove` print the results first, then a technical summary, then the thematic message. Rows such as `✓ skill  0.1.0 → 0.2.0  updated` are followed by a summary like `1 updated · 1 unchanged · Anvil Manifest updated.` Zero counters are omitted. The manifest is mentioned only after a write that completed and was retained. Failures stay on stderr and are counted in the summary, without a thematic success. The loading line is cleared before the results.
 - Logger labels use semantic colors: Info accent, Success green, Warning yellow, Error red and Debug ash.
@@ -180,13 +181,14 @@ In an interactive terminal, `search`, `info` and `list` open with a single heade
 ```text
 ᛗ Installed Skills · Behold the runes of your forge.
 
-  SKILL                       VERSION  STATUS
-  ──────────────────────────────────────────────
-  docker-best-practices       0.1.0    ● Present
-  java-api-logging-standards  0.1.0    ○ Missing
+  SKILL                       VERSION  CODEX      CLAUDE
+  ──────────────────────────────────────────────────────
+  docker-best-practices       0.1.0    ● Present  ● Present
+  java-api-logging-standards  0.1.0    ○ Missing  —
 
-  2 declared · 1 present · 1 missing
-  Location: .agents/skills
+  2 declared · 2 present installations · 1 missing installation
+  Codex: .agents/skills
+  Claude: .claude/skills
 
   → Run hazforge install to restore missing skills.
 ```
@@ -207,31 +209,46 @@ hazforge init --yes
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "name": "my-project",
   "version": "0.0.1",
   "description": "",
-  "agents": [],
-  "skills": {}
+  "agents": ["codex", "claude"],
+  "skills": {
+    "docker-best-practices": {
+      "version": "0.1.0",
+      "agents": ["codex", "claude"]
+    },
+    "java-api-logging-standards": {
+      "version": "0.1.0",
+      "agents": ["codex"]
+    }
+  }
 }
 ```
 
+New projects start with `"skills": {}` and `"agents": ["codex"]` unless other agents are chosen.
+
 | Field           | Contract                                                                             |
 | --------------- | ------------------------------------------------------------------------------------ |
-| `schemaVersion` | Required integer `1`; unsupported versions fail with guidance                        |
+| `schemaVersion` | `2`; schema `1` is still read. Other versions fail with guidance                     |
 | `name`          | Required lowercase letters, numbers and hyphens; starts/ends with a letter or number |
 | `version`       | Required exact SemVer project version; defaults to `0.0.1`                           |
 | `description`   | Required string, empty by default                                                    |
-| `agents`        | Required string array; installations add `codex` and preserve other identifiers        |
-| `skills`        | Required object mapping skill IDs to exact SemVer versions, empty by default         |
+| `agents`        | Project agents and selector defaults; includes every skill target                    |
+| `skills`        | Skill IDs mapped to `{ "version", "agents" }`; targets are nonempty and unique       |
 
-Skill IDs follow the same format as project names; for example, `"java-api-logging-standards": "0.1.0"`. Version ranges are rejected. Valid prerelease and build metadata are accepted. Unknown fields, missing fields, incorrect types and invalid JSON are rejected by the internal reader/validator. No public validation command is provided.
+Schema 2 rejects duplicate JSON keys and unsupported target IDs. Legacy `agents` values that are not supported are preserved, reported by write operations and never used as targets.
+
+**Migration from schema 1.** A legacy `"id": "version"` declaration means a Codex target; directories are never used to infer others. The file is rewritten as schema 2 only by the first successful operation that changes its content, together with the installation and lockfile. Read-only, no-op, cancelled, failed and frozen operations keep its bytes. CLI `0.0.6` and earlier cannot read schema 2.
+
+Skill IDs follow the same format as project names; such as `java-api-logging-standards`. Version ranges are rejected. Valid prerelease and build metadata are accepted. Unknown fields, missing fields, incorrect types and invalid JSON are rejected by the internal reader/validator. No public validation command is provided.
 
 Interactive initialization asks for name, version and description. The suggested name comes from the current directory: accents are removed, letters are lowercased, incompatible sequences become hyphens and edge hyphens are removed. An unusable name falls back to `my-project`. `--yes` accepts these defaults without interaction. Without interactive stdin/stdout, in CI or with `TERM=dumb`, initialization requires `--yes`; otherwise it fails with code 1. Cancellation exits with code 130 and creates no files.
 
 Creation is restricted to the current directory and refuses every existing `anvil.json` or `anvil.lock` entry, including invalid JSON, directories and symbolic links. The empty lockfile is published first and withdrawn if the manifest cannot be created. There is no `--force`. JSON uses UTF-8, two-space indentation and a trailing newline. A complete, closed temporary file is published with an exclusive hard link to protect against concurrent creation and partial destination files. Filesystems without hard-link support fail safely. Temporary files are cleaned on handled failures; abrupt termination can leave a `.anvil-*.tmp` file. Cleanup failure is reported, including when the manifest has already been created. No automatic cleanup scan is performed.
 
-Initialization makes no network requests and installs no skills. Management below uses the existing manifest. Transitive dependencies, version ranges and manifest schema migrations remain out of scope.
+Initialization makes no network requests and installs no skills. Management below uses the existing manifest. Transitive dependencies and version ranges remain out of scope.
 
 ## Official Skills Registry
 
@@ -271,7 +288,7 @@ Project-local management is described below. Version ranges and agent configurat
 
 ## Project-local skill management
 
-Run commands in the directory containing `anvil.json`; there is no parent-directory discovery or automatic initialization. Every command provides `--help`. Exclusive Codex support consists of placing files in `.agents/skills/<id>/`; authentication, Codex installation, APIs, SDKs and agent execution are not required.
+Run commands in the directory containing `anvil.json`; there is no parent-directory discovery or automatic initialization. Every command provides `--help`. Agent support consists of placing files in the roots described under [Multiple agents](#multiple-agents); authentication, agent installation, APIs, SDKs and agent execution are not required.
 
 ```bash
 hazforge init --yes
@@ -286,7 +303,7 @@ hazforge remove docker-best-practices
 
 `add` installs `latest` for new dependencies. For an existing declaration, `add <skill>` respects the pinned version: it reports a present installation or restores an absent directory. A different explicit version requires `update`, which applies only higher versions published as `latest`. `install` restores exact versions and verifies present content without replacing it. A missing installation during `update` requires `install`. Empty manifests make `install` and `update` succeed without network access.
 
-Installations add `codex` to `agents` without duplication, preserving other agents and unrelated fields. Removal retains `codex`. Management does not change project, schema or CLI versions. Anvil schema remains 1: it still accepts exact SemVer, while Registry v1 publishes stable `X.Y.Z` only. Unpublished dependencies never silently fall back to another version.
+Installations add the chosen targets to `agents` without duplication, preserving other values and unrelated fields. Removal retains them. Management does not change project, schema or CLI versions. The Anvil schema accepts exact SemVer, while Registry v1 publishes stable `X.Y.Z` only. Unpublished dependencies never silently fall back to another version.
 
 `list` displays identifier, declared version, path and `Present`, `Missing`, `Unmanaged` or `Invalid`. `Present` confirms the structural presence of the directory and `SKILL.md`; it does not prove actual version or cryptographic integrity. Unsafe entries are `Invalid` and are not followed. Listing uses no network and never changes the manifest.
 
@@ -304,9 +321,45 @@ A temporary `.anvil-operation` directory prevents simultaneous Hazforge mutation
 
 Ordinary failures revert the current skill; earlier batch successes may remain, with a summary and exit code 1 when failures occur. Ctrl+C reverts all batch changes before the final commit boundary, cleans owned resources and returns 130. After that boundary, the batch is complete. Prompts and confirmation belong to the menu; explicit commands need no confirmation. Success is displayed after completion; CI and pipes receive technical output only. Rollback failures are reported with a nonzero exit code and recovery instructions.
 
-There is no global atomicity across directories and manifest, or absolute protection against another program changing paths during an operation. SIGKILL, system failure or power loss can leave backups, a temporary manifest or files in transition. Residue blocks new operations and is never automatically removed. To recover: confirm no operation is active; preserve copies of current files and `.anvil-operation`; review `original-anvil.json`, `original-anvil.lock`, `change-*/previous-anvil.json`, `change-*/previous-anvil.lock` and `change-*/backup`; restore the required content/version pairs without overwriting external changes; remove residue only after checking consistency, then run `hazforge list`. Never delete unknown backups to bypass the mutex.
+There is no global atomicity across directories and manifest, or absolute protection against another program changing paths during an operation. SIGKILL, system failure or power loss can leave backups, a temporary manifest or files in transition. Residue blocks new operations and is never automatically removed. To recover: confirm no operation is active; preserve copies of current files and `.anvil-operation`; review `original-anvil.json`, `original-anvil.lock`, `change-*/previous-anvil.json`, `change-*/previous-anvil.lock` and `change-*/backup*` (`backup` is Codex, `backup-claude` is Claude Code); restore the required content/version pairs without overwriting external changes; remove residue only after checking consistency, then run `hazforge list`. Never delete unknown backups to bypass the mutex.
 
-Open a new Codex session in the project after installation and check skill discovery and explicit selection, for example `$java-api-logging-standards`. Hazforge does not execute Codex or grant additional permissions. Global skill installation, other agents, `.hazforge`, persistent caching, adoption and explicit downgrades are not implemented.
+Open a new Codex session in the project after installation and check skill discovery and explicit selection, for example `$java-api-logging-standards`. Hazforge does not execute Codex or grant additional permissions. Global skill installation, further agents, `.hazforge`, persistent caching, adoption and explicit downgrades are not implemented.
+
+## Multiple agents
+
+| Agent ID | Agent        | Project-local skill root |
+| -------- | ------------ | ------------------------ |
+| `codex`  | OpenAI Codex | `.agents/skills/`        |
+| `claude` | Claude Code  | `.claude/skills/`        |
+
+Each skill declares its own targets. Every target receives a complete, independent copy under `<root>/<skill-id>/`; there are no symbolic links, content transformations or global installations. Neither agent needs to be installed or running.
+
+In an interactive terminal, `add`, `remove` and `init` without `--agent` show a checkbox selector: arrows move, Space toggles, Enter confirms, and at least one agent is required. Cancellation changes nothing. `add` preselects the skill's declared targets, or the project's configured agents, or Codex. It is additive: a deselected existing target is kept and reported. `remove` offers only declared targets, all preselected. `HAZFORGE_ASCII=1` draws `[x]` and `[ ]`.
+
+```bash
+hazforge add docker-best-practices --agent codex
+hazforge add docker-best-practices --agent claude
+hazforge add docker-best-practices --agent codex --agent claude
+hazforge remove docker-best-practices --agent claude
+hazforge init --yes --agent codex --agent claude
+hazforge install --frozen-lockfile
+```
+
+`--agent` is repeatable; unknown or duplicate values fail before any change, and `remove` rejects a target that the skill does not declare.
+
+**Without a terminal or `--agent`:**
+
+- `add` keeps the targets of an existing skill. A new skill uses Codex in legacy (schema 1) projects; in schema 2 projects it uses the only configured agent, or Codex when none is configured, and **requires `--agent` when several are configured**.
+- `remove` removes **every** declared target.
+- `init --yes` configures Codex.
+
+All targets of a skill share one exact version and one `anvil.lock` entry, so the lockfile format is unchanged and adding or removing a target leaves it untouched (only removing the last target drops the entry). Each version is downloaded once per operation. `install` restores exactly the declared targets, never an undeclared directory. `update` changes all targets together and asks for `install` first when one is missing. One modified or unmanaged destination blocks that skill on every target. `add` also verifies installed targets against the locked digest before treating them as unchanged.
+
+`list` shows one column per agent; `—` (ASCII `-`) means neither declared nor present. Without a terminal, projects involving only Codex keep the previous output byte for byte; otherwise each entry and result names its agent, such as `[claude]`. Skills already present in `.claude/skills/` appear as `Unmanaged`.
+
+A symbolic link in a skill root (for example `.claude/skills` pointing at `.agents/skills`) is never followed: operations targeting that agent fail, `list` reports `Invalid`, and other agents keep working.
+
+Claude Code gives a personal skill precedence over a project skill with the same name. Native discovery in either agent has not been verified.
 
 ## Anvil Lock
 
@@ -381,13 +434,14 @@ Lockfile writes reuse the project mutex, staging and compare-and-swap protection
 - `src/ui`: centralized identity, banner, capability detection, prompts, and severity-based logging.
 - `src/metadata.ts` and `src/schemas`: package metadata and strict manifest, lockfile, registry, skill path, tree and frontmatter validation.
 - `src/domain`: manifest, lockfile, registry and skill contracts, defaults, project-name normalization, stable registry version comparison, skill states and identifiable errors.
+- `src/infrastructure/agents`: supported-agent registry and safe destination resolution.
 - `src/application`: manifest initialization, registry discovery and shared add/install/update/remove/list use cases.
 - `src/infrastructure/filesystem`: manifest and lockfile persistence, safe local skill inspection, integrity verification and filesystem transactions.
 - `src/infrastructure/registry`: centralized HTTP configuration, bounded retrieval and session reuse.
 - `src/infrastructure/skills`: immutable Git tree retrieval, complete skill downloads and content verification.
 - `tests/unit` and `tests/integration`: focused unit tests and compiled executable tests.
 
-Application and domain own manifest, discovery and management rules; infrastructure owns HTTP, downloads, local inspection and filesystem transactions. Agent adapters will be added only when required by an authorized feature. There are no placeholder modules. Domain code must remain independent of terminal libraries. No telemetry or credential collection is introduced. Discovery and management access the network when necessary; `list` works offline. The Codex destination is centralized without generic agent adapters.
+Application and domain own manifest, discovery and management rules; infrastructure owns HTTP, downloads, local inspection and filesystem transactions. Supported agents are registered in `src/infrastructure/agents`. There are no placeholder modules. Domain code must remain independent of terminal libraries. No telemetry or credential collection is introduced. Discovery and management access the network when necessary; `list` works offline.
 
 ## Development
 
@@ -415,7 +469,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.6.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.7.tgz
 ```
 
 Test scripts build first so integration tests execute a current artifact. Tests cover output, version consistency, invalid arguments, interactivity, cancellation, color policy, and narrow banners without external network services. Coverage measures source imports in the test process; compiled subprocess tests do not contribute source coverage.
@@ -433,7 +487,8 @@ Version targets and implementation status are separate; this table does not repr
 | `0.0.3`           | Registry Integration | Implemented                          |
 | `0.0.4`           | Skill Manager        | Implemented                         |
 | `0.0.5`           | Terminal Visual Refinement | Implemented                          |
-| `0.0.6`           | Anvil Lock           | Implemented; current package version |
+| `0.0.6`           | Anvil Lock           | Implemented                          |
+| `0.0.7`           | Multi-Agent Skill Installation | Implemented; current package version |
 | `0.1.0` (target)  | First Public Release | Planned                              |
 
 ## Contributing

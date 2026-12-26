@@ -19,7 +19,7 @@ describe('Anvil contract', () => {
       description: '',
     });
     expect(valid()).toEqual({
-      schemaVersion: 1,
+      schemaVersion: 2,
       ...defaults,
       agents: [],
       skills: {},
@@ -100,10 +100,11 @@ describe('Anvil contract', () => {
     expect(
       validateAnvil({
         ...valid(),
+        schemaVersion: 1,
         agents: ['future-agent'],
         skills: { 'java-api': '0.1.0' },
       }).skills,
-    ).toEqual({ 'java-api': '0.1.0' });
+    ).toEqual({ 'java-api': { version: '0.1.0', agents: ['codex'] } });
   });
   it.each([
     { agents: {} },
@@ -118,9 +119,9 @@ describe('Anvil contract', () => {
     { name: 1 },
     { version: 1 },
   ])('rejects invalid field types and collections %j', (fields) => {
-    expect(() => validateAnvil({ ...valid(), ...fields })).toThrow(
-      'Invalid anvil.json',
-    );
+    expect(() =>
+      validateAnvil({ ...valid(), schemaVersion: 1, ...fields }),
+    ).toThrow('Invalid anvil.json');
   });
 
   it.each([
@@ -135,11 +136,11 @@ describe('Anvil contract', () => {
     delete manifest[field];
     expect(() => validateAnvil(manifest)).toThrow('Invalid anvil.json');
   });
-  it.each([2, 0, 1.5, '1', null])(
+  it.each([3, 0, 1.5, '1', null])(
     'rejects schema version %j with guidance',
     (schemaVersion) => {
       expect(() => validateAnvil({ ...valid(), schemaVersion })).toThrow(
-        'supports schemaVersion 1',
+        'supports schemaVersion 1 and 2',
       );
     },
   );

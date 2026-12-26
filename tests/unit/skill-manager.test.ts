@@ -16,14 +16,25 @@ import { readAnvilContent } from '../../src/infrastructure/filesystem/anvil-repo
 let directory: string;
 let source: ReturnType<typeof fixtureSource>;
 const path = (id = 'rune-one') => join(directory, '.agents', 'skills', id);
+/** Declarations reduced to versions, for both manifest forms. */
 async function manifest() {
-  return JSON.parse(
+  const data = JSON.parse(
     await fs.readFile(join(directory, 'anvil.json'), 'utf8'),
-  ) as ReturnType<typeof createAnvil>;
+  ) as Omit<ReturnType<typeof createAnvil>, 'skills'> & {
+    skills: Record<string, string | { version: string }>;
+  };
+  return {
+    ...data,
+    skills: Object.fromEntries(
+      Object.entries(data.skills).map(([id, skill]) => [
+        id,
+        typeof skill === 'string' ? skill : skill.version,
+      ]),
+    ),
+  };
 }
 async function declare(skills: Record<string, string>) {
-  const data = await manifest();
-  data.skills = skills;
+  const data = { ...(await manifest()), schemaVersion: 1, skills };
   await fs.writeFile(
     join(directory, 'anvil.json'),
     JSON.stringify(data, null, 2) + '\n',
@@ -46,6 +57,7 @@ beforeEach(async () => {
           version: '1.2.3-beta.1',
           description: 'Keep me',
         }),
+        schemaVersion: 1,
         agents: ['other'],
       },
       null,

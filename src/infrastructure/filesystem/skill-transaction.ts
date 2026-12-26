@@ -3,10 +3,11 @@ import type { ProgressObserver } from '../../domain/operation-progress.js';
 import { promises as fs } from 'node:fs';
 import type { Stats } from 'node:fs';
 import { join } from 'node:path';
+import type { AgentId } from '../../domain/agent.js';
 import type { AnvilManifest } from '../../domain/anvil.js';
 import type { AnvilLock } from '../../domain/lockfile.js';
 import { RegistryError } from '../../domain/registry.js';
-import { codexSkillsPath, SkillError } from '../../domain/skill.js';
+import { SkillError } from '../../domain/skill.js';
 import type { SkillFile, SkillTree } from '../../domain/skill.js';
 import { parseAnvil } from '../../schemas/anvil-schema.js';
 import { parseLock, serializeLock } from '../../schemas/lockfile-schema.js';
@@ -15,6 +16,7 @@ import {
   replaceAnvilContent,
   serializeAnvil,
 } from './anvil-repository.js';
+import { agentAdapter } from '../agents/agent-registry.js';
 import { lockFile, readLockContent } from './lock-repository.js';
 import { transitionMetadataFile } from './metadata-file.js';
 import {
@@ -41,6 +43,8 @@ export interface ProjectMetadata {
 }
 
 export interface SkillChange {
+  /** Destination agent; Codex when omitted. */
+  agent?: AgentId;
   oldTree?: SkillTree;
   newTree?: SkillTree;
   content?: Map<string, Uint8Array>;
@@ -48,21 +52,42 @@ export interface SkillChange {
   integrity?: string;
 }
 
+/** One skill directory replaced by a change. */
+interface Destination extends SkillChange {
+  agent: AgentId;
+  path: string;
+  staged: string;
+  backupPath: string;
+  backup?: Stats;
+  publishedRoot?: Stats;
+  publishedFiles: SkillFile[];
+  publishedDirectories: string[];
+}
+
 interface Change {
   id?: string;
   directory: string;
-  destination?: string;
+  destinations: Destination[];
   previous: string;
   manifestAttempted: boolean;
   next: string;
   previousLock: string | undefined;
   nextLock: string | undefined;
   lockAttempted: boolean;
-  oldTree?: SkillTree;
-  backup?: Stats;
-  publishedRoot?: Stats;
-  publishedFiles: SkillFile[];
-  publishedDirectories: string[];
+}
+
+/**
+ * Serialized metadata, or the current bytes when nothing semantically differs,
+ * so no-op operations never reformat existing files.
+ */
+function nextContent(
+  previous: string | undefined,
+  next: string,
+  canonical: (content: string) => string,
+): string {
+  return previous !== undefined && canonical(previous) === next
+    ? previous
+    : next;
 }
 
 export class SkillTransaction {
@@ -70,6 +95,7 @@ export class SkillTransaction {
   private lockIdentity?: Stats;
   private changes: Change[] = [];
   private parents: { path: string; stat: Stats }[] = [];
+  private agents = new Set<AgentId>();
   private content = '';
   private lockfileContent: string | undefined;
   manifest!: AnvilManifest;
@@ -84,13 +110,17 @@ export class SkillTransaction {
     this.lock = join(root, '.anvil-operation');
   }
 
-  async begin(): Promise<void> {
+  /** `scope` names the agent roots the operation is expected to touch. */
+  async begin(
+    scope: (manifest: AnvilManifest) => AgentId[] = () => ['codex'],
+  ): Promise<void> {
     checkCancellation(this.signal);
     reportProgress(this.progress, { stage: 'manifest-read' });
     // Validate before creating the mutex, then read again under the mutex.
-    await readAnvilContent(this.root);
+    const current = parseAnvil(await readAnvilContent(this.root));
     await readLockContent(this.root);
-    await assertSkillParents(this.root);
+    for (const agent of scope(current))
+      await assertSkillParents(this.root, agent);
     try {
       await fs.mkdir(this.lock, { mode: 0o700 });
     } catch (cause) {
@@ -134,28 +164,37 @@ export class SkillTransaction {
         'concurrent',
         'Project operation directory was replaced. Preserve recovery files.',
       );
-    await assertSkillParents(this.root);
+    for (const agent of this.agents) await assertSkillParents(this.root, agent);
   }
 
-  private async ensureParents(): Promise<void> {
+  private async ensureParents(agent: AgentId): Promise<void> {
     let path = this.root;
-    for (const part of codexSkillsPath) {
+    for (const part of agentAdapter(agent).skillsPath) {
       path = join(path, part);
       if (!(await entryStat(path))) {
         await fs.mkdir(path, { mode: 0o755 });
         this.parents.push({ path, stat: await fs.lstat(path) });
       }
-      await assertSkillParents(this.root);
+      await assertSkillParents(this.root, agent);
     }
   }
 
-  /** Applies one skill change and its metadata, or reverts both. */
+  /**
+   * Applies one skill change across its destinations and its metadata, or
+   * reverts all of them.
+   */
   async apply(
     id: string,
     metadata: ProjectMetadata,
-    change: SkillChange = {},
+    changes: SkillChange | SkillChange[] = [],
   ): Promise<void> {
-    await this.change(id, metadata, change);
+    await this.change(
+      id,
+      metadata,
+      (Array.isArray(changes) ? changes : [changes]).filter(
+        (change) => change.oldTree || change.newTree,
+      ),
+    );
   }
 
   /**
@@ -182,30 +221,53 @@ export class SkillTransaction {
   private async change(
     id: string | undefined,
     metadata: ProjectMetadata,
-    skill?: SkillChange,
+    skills: SkillChange[] = [],
   ): Promise<void> {
     checkCancellation(this.signal);
+    const agents = skills.map((skill) => skill.agent ?? 'codex');
+    for (const agent of agents) this.agents.add(agent);
     await this.assertOwned();
-    if (skill && id !== undefined) await assertNoCaseConflict(this.root, id);
+    if (id !== undefined)
+      for (const agent of agents)
+        await assertNoCaseConflict(this.root, id, agent);
     const directory = await fs.mkdtemp(join(this.lock, 'change-'));
-    const oldTree = skill?.oldTree;
+    const destinations =
+      id === undefined
+        ? []
+        : skills.map((skill): Destination => {
+            const agent = skill.agent ?? 'codex';
+            // Codex keeps the original recovery names.
+            const suffix = agent === 'codex' ? '' : `-${agent}`;
+            return {
+              ...skill,
+              agent,
+              path: skillDirectory(this.root, id, agent),
+              staged: join(directory, `stage${suffix}`),
+              backupPath: join(directory, `backup${suffix}`),
+              publishedFiles: [],
+              publishedDirectories: [],
+            };
+          });
     const change: Change = {
       ...(id === undefined ? {} : { id }),
-      ...(skill && id !== undefined
-        ? { destination: skillDirectory(this.root, id) }
-        : {}),
+      destinations,
       directory,
       previous: this.content,
-      next: serializeAnvil(metadata.manifest),
+      next: nextContent(
+        this.content,
+        serializeAnvil(metadata.manifest),
+        (content) => serializeAnvil(parseAnvil(content)),
+      ),
       manifestAttempted: false,
       previousLock: this.lockfileContent,
       nextLock: metadata.lockfile
-        ? serializeLock(metadata.lockfile)
+        ? nextContent(
+            this.lockfileContent,
+            serializeLock(metadata.lockfile),
+            (content) => serializeLock(parseLock(content)),
+          )
         : this.lockfileContent,
       lockAttempted: false,
-      publishedFiles: [],
-      publishedDirectories: [],
-      ...(oldTree ? { oldTree } : {}),
     };
     this.changes.push(change);
     try {
@@ -220,7 +282,7 @@ export class SkillTransaction {
           change.previousLock,
           { flag: 'wx', mode: 0o600 },
         );
-      if (skill) await this.replaceSkill(change, skill);
+      if (destinations.length) await this.replaceSkill(change);
       else await this.assertMetadataUnchanged();
       checkCancellation(this.signal);
       // The lockfile is written first and the manifest last. Separate renames
@@ -255,7 +317,7 @@ export class SkillTransaction {
         });
       }
       this.content = change.next;
-      this.manifest = metadata.manifest;
+      this.manifest = parseAnvil(change.next);
       this.lockfileContent = change.nextLock;
       this.lockfile =
         change.nextLock === undefined ? undefined : parseLock(change.nextLock);
@@ -273,61 +335,71 @@ export class SkillTransaction {
     }
   }
 
-  private async replaceSkill(
-    change: Change,
-    { newTree, content, integrity }: SkillChange,
-  ): Promise<void> {
+  /**
+   * Stages and verifies every destination before the first directory moves,
+   * then replaces them one by one; a failure reverts all of them.
+   */
+  private async replaceSkill(change: Change): Promise<void> {
     const id = change.id!;
-    const destination = change.destination!;
-    const { oldTree, directory } = change;
-    if (newTree && content) {
+    for (const target of change.destinations) {
+      const { newTree, content, integrity, staged } = target;
+      if (!newTree || !content) continue;
       reportProgress(this.progress, { stage: 'stage', id });
-      await stageSkill(join(directory, 'stage'), newTree, content);
-      await verifyLocalSkill(join(directory, 'stage'), newTree);
+      await stageSkill(staged, newTree, content);
+      await verifyLocalSkill(staged, newTree);
       if (integrity) {
         reportProgress(this.progress, { stage: 'integrity', id });
-        await verifyLockedSkill(join(directory, 'stage'), integrity);
+        await verifyLockedSkill(staged, integrity);
       }
-      await this.ensureParents();
+      await this.ensureParents(target.agent);
     }
     await this.assertOwned();
     await this.assertMetadataUnchanged();
-    const existing = await entryStat(destination);
-    if (oldTree) {
-      if (!existing)
+    for (const { path, oldTree } of change.destinations) {
+      const existing = await entryStat(path);
+      if (oldTree) {
+        if (!existing)
+          throw new SkillError(
+            'concurrent',
+            'The installed skill disappeared during the operation.',
+          );
+        await verifyLocalSkill(path, oldTree);
+      } else if (existing)
         throw new SkillError(
-          'concurrent',
-          'The installed skill disappeared during the operation.',
+          'conflict',
+          `Skill directory already exists: ${path}. Existing content was preserved.`,
         );
-      await verifyLocalSkill(destination, oldTree);
+    }
+    for (const target of change.destinations) {
+      const { path, oldTree, newTree, backupPath } = target;
+      if (oldTree) {
+        checkCancellation(this.signal);
+        const existing = await fs.lstat(path);
+        reportProgress(this.progress, {
+          stage: newTree ? 'publish' : 'remove',
+          id,
+        });
+        await fs.rename(path, backupPath);
+        target.backup = existing;
+        await verifyLocalSkill(backupPath, oldTree);
+      }
       checkCancellation(this.signal);
-      reportProgress(this.progress, {
-        stage: newTree ? 'publish' : 'remove',
-        id,
-      });
-      await fs.rename(destination, join(directory, 'backup'));
-      change.backup = existing;
-      await verifyLocalSkill(join(directory, 'backup'), oldTree);
-    } else if (existing)
-      throw new SkillError(
-        'conflict',
-        `Skill directory already exists: ${destination}. Existing content was preserved.`,
-      );
-    checkCancellation(this.signal);
-    if (newTree) {
-      reportProgress(this.progress, { stage: 'publish', id });
-      await this.publish(change, newTree);
+      if (newTree) {
+        reportProgress(this.progress, { stage: 'publish', id });
+        await this.publish(target);
+      }
     }
   }
 
-  private async publish(change: Change, tree: SkillTree): Promise<void> {
-    const destination = change.destination!;
+  private async publish(target: Destination): Promise<void> {
+    const { path: destination, staged } = target;
+    const tree = target.newTree!;
     await fs.mkdir(destination, { mode: 0o755 });
-    change.publishedRoot = await fs.lstat(destination);
+    target.publishedRoot = await fs.lstat(destination);
     for (const path of tree.directories) {
       checkCancellation(this.signal);
       await fs.mkdir(join(destination, path), { mode: 0o755 });
-      change.publishedDirectories.push(path);
+      target.publishedDirectories.push(path);
     }
     // Every visible file has complete bytes. SKILL.md makes the skill valid last.
     const files = [
@@ -337,56 +409,57 @@ export class SkillTransaction {
     for (const file of files) {
       checkCancellation(this.signal);
       await this.assertOwned();
-      if (!sameIdentity(change.publishedRoot, await fs.lstat(destination)))
+      if (!sameIdentity(target.publishedRoot, await fs.lstat(destination)))
         throw new SkillError(
           'concurrent',
           'Skill destination was replaced during publication.',
         );
-      await fs.link(
-        join(change.directory, 'stage', file.path),
-        join(destination, file.path),
-      );
-      change.publishedFiles.push(file);
-      await fs.unlink(join(change.directory, 'stage', file.path));
+      await fs.link(join(staged, file.path), join(destination, file.path));
+      target.publishedFiles.push(file);
+      await fs.unlink(join(staged, file.path));
     }
     await verifyLocalSkill(destination, tree);
+  }
+
+  private async revertDestination(target: Destination): Promise<void> {
+    const destination = target.path;
+    if (target.publishedRoot) {
+      const stat = await entryStat(destination);
+      if (!stat || !sameIdentity(target.publishedRoot, stat))
+        throw new SkillError(
+          'rollback',
+          'Skill destination changed; automatic rollback would overwrite external changes.',
+        );
+      assertMatchingTree(await inspectLocalTree(destination), {
+        files: target.publishedFiles,
+        directories: target.publishedDirectories,
+      });
+      for (const file of target.publishedFiles)
+        await fs.unlink(join(destination, file.path));
+      for (const path of [...target.publishedDirectories].reverse())
+        await fs.rmdir(join(destination, path));
+      await fs.rmdir(destination);
+      delete target.publishedRoot;
+    }
+    if (target.backup) {
+      if (await entryStat(destination))
+        throw new SkillError(
+          'rollback',
+          'An external skill directory prevents rollback.',
+        );
+      if (!sameIdentity(target.backup, await fs.lstat(target.backupPath)))
+        throw new SkillError('rollback', 'Skill backup was replaced.');
+      await fs.rename(target.backupPath, destination);
+      delete target.backup;
+    }
   }
 
   private async revert(change: Change): Promise<void> {
     const id = change.id === undefined ? {} : { id: change.id };
     reportProgress(this.progress, { stage: 'rollback', ...id });
     await this.assertOwned();
-    const destination = change.destination!;
-    if (change.publishedRoot) {
-      const stat = await entryStat(destination);
-      if (!stat || !sameIdentity(change.publishedRoot, stat))
-        throw new SkillError(
-          'rollback',
-          'Skill destination changed; automatic rollback would overwrite external changes.',
-        );
-      assertMatchingTree(await inspectLocalTree(destination), {
-        files: change.publishedFiles,
-        directories: change.publishedDirectories,
-      });
-      for (const file of change.publishedFiles)
-        await fs.unlink(join(destination, file.path));
-      for (const path of [...change.publishedDirectories].reverse())
-        await fs.rmdir(join(destination, path));
-      await fs.rmdir(destination);
-      delete change.publishedRoot;
-    }
-    if (change.backup) {
-      if (await entryStat(destination))
-        throw new SkillError(
-          'rollback',
-          'An external skill directory prevents rollback.',
-        );
-      const backup = join(change.directory, 'backup');
-      if (!sameIdentity(change.backup, await fs.lstat(backup)))
-        throw new SkillError('rollback', 'Skill backup was replaced.');
-      await fs.rename(backup, destination);
-      delete change.backup;
-    }
+    for (const target of [...change.destinations].reverse())
+      await this.revertDestination(target);
     const current = await readAnvilContent(this.root);
     if (change.manifestAttempted && current !== change.previous) {
       if (current !== change.next)
@@ -422,7 +495,7 @@ export class SkillTransaction {
   private recoveryError(cause: unknown, rollback: unknown): SkillError {
     return new SkillError(
       'rollback',
-      `Operation recovery failed. Preserve ${this.lock}. Inspect original-anvil.json, original-anvil.lock, change-*/previous-anvil.json, change-*/previous-anvil.lock and change-*/backup before restoring the project manually. A missing original-anvil.lock means the project had no lockfile.`,
+      `Operation recovery failed. Preserve ${this.lock}. Inspect original-anvil.json, original-anvil.lock, change-*/previous-anvil.json, change-*/previous-anvil.lock and change-*/backup* before restoring the project manually. A missing original-anvil.lock means the project had no lockfile.`,
       {
         cause: new AggregateError(
           [cause, rollback],
@@ -470,13 +543,9 @@ export class SkillTransaction {
         'concurrent',
         'anvil.lock changed before completion.',
       );
-    for (const change of this.changes) {
-      if (change.backup && change.oldTree)
-        await verifyLocalSkill(
-          join(change.directory, 'backup'),
-          change.oldTree,
-        );
-    }
+    for (const change of this.changes)
+      for (const { backup, backupPath, oldTree } of change.destinations)
+        if (backup && oldTree) await verifyLocalSkill(backupPath, oldTree);
     checkCancellation(this.signal);
     // Cancellation after this commit boundary does not undo a completed batch.
     await this.pruneParents();

@@ -161,7 +161,12 @@ describe('deterministic serialization', () => {
 describe('manifest and lockfile agreement', () => {
   const manifest = (skills: Record<string, string>) => ({
     ...createAnvil({ name: 'forge', version: '1.0.0', description: '' }),
-    skills,
+    skills: Object.fromEntries(
+      Object.entries(skills).map(([id, version]) => [
+        id,
+        { version, agents: ['codex' as const] },
+      ]),
+    ),
   });
   it('requires exact IDs and versions', () => {
     const current = withLockEntry(createLock(), 'rune-one', entry());
