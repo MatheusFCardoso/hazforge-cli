@@ -61,7 +61,8 @@ export class SkillError extends Error {
       | 'filesystem'
       | 'concurrent'
       | 'rollback'
-      | 'content',
+      | 'content'
+      | 'integrity',
     message: string,
     options?: ErrorOptions,
   ) {

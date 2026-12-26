@@ -53,8 +53,12 @@ describe('observed transaction progress', () => {
       'resolve',
       'tree',
       'download',
+      'integrity',
       'stage',
+      'integrity',
       'publish',
+      'lock-write',
+      'lock-written',
       'manifest-write',
       'manifest-written',
       'finish',
@@ -64,13 +68,13 @@ describe('observed transaction progress', () => {
     events = [];
     source.download.mockClear();
     await addSkill(directory, 'rune-one', source, undefined, observe);
-    expect(stages()).toEqual(['manifest-read', 'finish']);
+    expect(stages()).toEqual(['manifest-read', 'lock-read', 'finish']);
     expect(source.download).not.toHaveBeenCalled();
   });
-  it('checks local content before replacement/removal and emits no removal for a conflict', async () => {
+  it('checks locked local integrity before replacement/removal and emits no removal for a conflict', async () => {
     await addSkill(directory, 'rune-one@0.1.0', source);
     await updateSkills(directory, source, 'rune-one', undefined, observe);
-    expect(stages().indexOf('check-local')).toBeLessThan(
+    expect(stages().indexOf('integrity')).toBeLessThan(
       stages().indexOf('publish'),
     );
     expect(events).toContainEqual({
@@ -87,12 +91,12 @@ describe('observed transaction progress', () => {
     await expect(
       removeSkill(directory, 'rune-one', source, undefined, observe),
     ).rejects.toThrow();
-    expect(stages()).toContain('check-local');
+    expect(stages()).toContain('integrity');
     expect(stages()).not.toContain('remove');
     await fs.unlink(join(directory, '.agents/skills/rune-one/mine.txt'));
     events = [];
     await removeSkill(directory, 'rune-one', source, undefined, observe);
-    expect(stages().indexOf('check-local')).toBeLessThan(
+    expect(stages().indexOf('integrity')).toBeLessThan(
       stages().indexOf('remove'),
     );
     expect(stages()).toContain('manifest-written');

@@ -7,6 +7,7 @@ import {
   initializeAnvil,
 } from '../application/initialize-anvil.js';
 import { assertAnvilAbsent } from '../infrastructure/filesystem/anvil-repository.js';
+import { assertLockAbsent } from '../infrastructure/filesystem/lock-repository.js';
 import { createLogger } from '../ui/logger.js';
 import { promptAnvilProject } from '../ui/prompts.js';
 import { isInteractive } from '../ui/theme.js';
@@ -24,6 +25,7 @@ export async function runInit(
   }
   const directory = process.cwd();
   await assertAnvilAbsent(directory);
+  await assertLockAbsent(directory);
   const defaults = defaultAnvilProject(directory);
   if (!yes) forgeMessage('Awaken your anvil', 'init');
   const project = yes ? defaults : await promptAnvilProject(defaults);
@@ -32,7 +34,7 @@ export async function runInit(
     forgeState('cancelled');
     return 130;
   }
-  logger.debug('Creating anvil.json in the current directory.');
+  logger.debug('Creating anvil.json and anvil.lock in the current directory.');
   const indicator = createForgeSpinner('init');
   const controller = new AbortController();
   const cancel = () => {
@@ -53,7 +55,7 @@ export async function runInit(
     process.removeListener('SIGINT', cancel);
     indicator.clear();
   }
-  logger.success('anvil.json successfully forged.');
+  logger.success('anvil.json and anvil.lock successfully forged.');
   if (interactive) {
     forgeMessage(operationMessages.init, 'init', 'success');
     forgeMessage(selectForgeMessage(), 'init', 'success');

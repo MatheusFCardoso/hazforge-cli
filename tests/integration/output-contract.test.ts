@@ -12,7 +12,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 /**
  * Non-interactive output contract. The expected bytes were captured from the
- * compiled CLI before the interactive output refinement (Task 0006.01). Only
+ * compiled CLI before the interactive output refinement (Task 0006.01). Task
+ * 0007 (Anvil Lock) changed only the documented lockfile lines: the init
+ * success message, "Success: Anvil Lock updated." after retained lockfile
+ * writes, and the locked-integrity modification error. Only
  * the expected side receives the temporary project root and path separator;
  * the actual stdout/stderr bytes are compared without any transformation.
  */

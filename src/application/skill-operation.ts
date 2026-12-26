@@ -2,8 +2,14 @@ import { reportProgress } from '../domain/operation-progress.js';
 import type { ProgressObserver } from '../domain/operation-progress.js';
 import type { AnvilManifest } from '../domain/anvil.js';
 import { RegistryError } from '../domain/registry.js';
+import type { RegistryVersion } from '../domain/registry.js';
 import { SkillError } from '../domain/skill.js';
-import type { SkillResult } from '../domain/skill.js';
+import type {
+  SkillContentSource,
+  SkillResult,
+  SkillTree,
+} from '../domain/skill.js';
+import { computeSkillIntegrity } from '../infrastructure/skills/skill-integrity.js';
 import {
   SkillTransaction,
   checkCancellation,
@@ -120,4 +126,36 @@ export async function processSkillBatch(
     });
   }
   return results;
+}
+
+export interface VerifiedSkillContent {
+  tree: SkillTree;
+  content: Map<string, Uint8Array>;
+  integrity: string;
+}
+
+/**
+ * Downloads a release from the trusted source and derives its canonical
+ * digest. A pinned digest must match before anything is staged.
+ */
+export async function downloadVerifiedSkill(
+  source: SkillContentSource,
+  id: string,
+  release: RegistryVersion,
+  signal: AbortSignal | undefined,
+  progress: ProgressObserver | undefined,
+  expected?: string,
+): Promise<VerifiedSkillContent> {
+  reportProgress(progress, { stage: 'tree', id });
+  const tree = await source.getTree(release, signal);
+  reportProgress(progress, { stage: 'download', id });
+  const content = await source.download(id, release, tree, signal, progress);
+  reportProgress(progress, { stage: 'integrity', id });
+  const integrity = computeSkillIntegrity(content);
+  if (expected !== undefined && integrity !== expected)
+    throw new SkillError(
+      'integrity',
+      `Downloaded content for "${id}" does not match the integrity recorded in anvil.lock. The lockfile and project were preserved; verify the pinned source before changing anvil.lock.`,
+    );
+  return { tree, content, integrity };
 }

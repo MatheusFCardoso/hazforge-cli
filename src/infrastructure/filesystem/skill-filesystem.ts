@@ -12,7 +12,11 @@ import {
   pathKey,
   validateSkillPath,
 } from '../../schemas/skill-path.js';
-import { assertSkillFile, gitBlobHash } from '../skills/skill-integrity.js';
+import {
+  assertSkillFile,
+  computeSkillIntegrity,
+  gitBlobHash,
+} from '../skills/skill-integrity.js';
 
 export function hasCode(error: unknown, code: string): boolean {
   return error instanceof Error && 'code' in error && error.code === code;
@@ -146,6 +150,7 @@ export async function readRegularFile(
 export async function inspectLocalTree(
   directory: string,
   hashes = true,
+  contents?: Map<string, Uint8Array>,
 ): Promise<SkillTree> {
   const root = await fs.lstat(directory);
   if (!root.isDirectory() || root.isSymbolicLink())
@@ -186,6 +191,7 @@ export async function inspectLocalTree(
         const bytes = hashes
           ? await readRegularFile(join(directory, child))
           : undefined;
+        if (bytes) contents?.set(child, bytes);
         tree.files.push({
           path: child,
           size: stat.size,
@@ -251,6 +257,54 @@ export async function verifyLocalSkill(
   expected: SkillTree,
 ): Promise<void> {
   assertMatchingTree(await inspectLocalTree(directory), expected);
+}
+
+const lockedModification =
+  'Local skill differs from the integrity recorded in anvil.lock. Preserve your changes before retrying.';
+
+/**
+ * Git trees cannot contain empty directories, so a directory without file
+ * descendants is always a local addition.
+ */
+function assertNoEmptyDirectories(tree: SkillTree): void {
+  for (const directory of tree.directories)
+    if (!tree.files.some((file) => file.path.startsWith(`${directory}/`)))
+      throw new SkillError(
+        'modified',
+        'Local skill contains additional or missing files/directories. Preserve your changes before retrying.',
+      );
+}
+
+/**
+ * Verifies managed content offline against its locked digest. Returns the
+ * inspected tree so transactions can detect later changes and back it up.
+ */
+export async function verifyLockedSkill(
+  directory: string,
+  integrity: string,
+): Promise<SkillTree> {
+  const contents = new Map<string, Uint8Array>();
+  const tree = await inspectLocalTree(directory, true, contents);
+  assertNoEmptyDirectories(tree);
+  if (computeSkillIntegrity(contents) !== integrity)
+    throw new SkillError('modified', lockedModification);
+  return tree;
+}
+
+/**
+ * Verifies local content against a published release tree and only then
+ * derives its digest: a trusted digest never comes from local files alone.
+ */
+export async function verifiedLocalIntegrity(
+  directory: string,
+  expected: SkillTree,
+): Promise<string> {
+  const contents = new Map<string, Uint8Array>();
+  assertMatchingTree(
+    await inspectLocalTree(directory, true, contents),
+    expected,
+  );
+  return computeSkillIntegrity(contents);
 }
 
 export async function localSkillStatus(

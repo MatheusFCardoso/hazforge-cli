@@ -222,8 +222,9 @@ describe('project-local skill use cases', () => {
     expect(source.getRegistry).not.toHaveBeenCalled();
     expect((await manifest()).skills).toEqual({});
   });
-  it('requires verification online before destructive removal', async () => {
+  it('requires verification online before destructive removal without a lock entry', async () => {
     await addSkill(directory, 'rune-one', source);
+    await fs.unlink(join(directory, 'anvil.lock'));
     source.getRegistry.mockRejectedValue(new Error('Offline'));
     await expect(removeSkill(directory, 'rune-one', source)).rejects.toThrow(
       'Offline',
@@ -513,8 +514,11 @@ describe('transaction failures and cancellation', () => {
       }
       const before = await readAnvilContent(directory);
       const getTree = source.getTree.getMockImplementation()!;
+      // Update verifies the locked old version offline, so it aborts while
+      // reading the second target tree instead of the second old tree.
+      const trigger = operation === 'install' ? 'c' : 'd';
       source.getTree.mockImplementation(async (release) => {
-        if (release.commit === 'c'.repeat(40)) controller.abort();
+        if (release.commit === trigger.repeat(40)) controller.abort();
         return getTree(release);
       });
       await expect(

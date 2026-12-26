@@ -1,6 +1,13 @@
 import { reportProgress } from '../domain/operation-progress.js';
 import type { ProgressObserver } from '../domain/operation-progress.js';
 import { declaredSkillVersion } from '../domain/anvil.js';
+import {
+  lockEntry,
+  lockedRelease,
+  pinnedSkill,
+  withLockEntry,
+} from '../domain/lockfile.js';
+import type { RegistryVersion } from '../domain/registry.js';
 import { SkillError } from '../domain/skill.js';
 import type { SkillContentSource, SkillResult } from '../domain/skill.js';
 import {
@@ -10,6 +17,7 @@ import {
 import { parseSkillReference } from './get-skill-info.js';
 import { resolveSkillRelease } from './resolve-skill-release.js';
 import {
+  downloadVerifiedSkill,
   installedManifest,
   targetDirectory,
   withSkillTransaction,
@@ -47,30 +55,49 @@ export async function addSkill(
           );
         return [{ id, version: declared, status: 'present' }];
       }
-      reportProgress(progress, { stage: 'registry', id });
-      const registry = await source.getRegistry(signal);
-      reportProgress(progress, { stage: 'resolve', id });
-      const { selectedVersion, release } = resolveSkillRelease(
-        registry,
-        id,
-        declared ?? version,
-      );
-      reportProgress(progress, { stage: 'tree', id });
-      const tree = await source.getTree(release, signal);
-      reportProgress(progress, { stage: 'download', id });
-      const content = await source.download(
+      // A declared version already pinned in anvil.lock is restored from its
+      // immutable source without resolving it through the registry.
+      const pinned = declared
+        ? pinnedSkill(transaction.lockfile, id, declared)
+        : undefined;
+      let selectedVersion: string;
+      let release: RegistryVersion;
+      if (pinned) {
+        selectedVersion = pinned.version;
+        release = lockedRelease(pinned);
+      } else {
+        reportProgress(progress, { stage: 'registry', id });
+        const registry = await source.getRegistry(signal);
+        reportProgress(progress, { stage: 'resolve', id });
+        ({ selectedVersion, release } = resolveSkillRelease(
+          registry,
+          id,
+          declared ?? version,
+        ));
+      }
+      const { tree, content, integrity } = await downloadVerifiedSkill(
+        source,
         id,
         release,
-        tree,
         signal,
         progress,
+        pinned?.integrity,
       );
       await transaction.apply(
         id,
-        installedManifest(transaction.manifest, id, selectedVersion),
-        undefined,
-        tree,
-        content,
+        {
+          manifest: installedManifest(
+            transaction.manifest,
+            id,
+            selectedVersion,
+          ),
+          lockfile: withLockEntry(
+            transaction.lockfile,
+            id,
+            lockEntry(selectedVersion, release, integrity),
+          ),
+        },
+        { newTree: tree, content, integrity },
       );
       return [{ id, version: selectedVersion, status: 'installed' }];
     },

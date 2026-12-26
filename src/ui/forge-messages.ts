@@ -33,6 +33,7 @@ export const skillManagementMessages = {
   restored: 'The ancient runes have been restored.',
   present: 'This rune is already engraved.',
   current: 'Your runes stand at their finest.',
+  sealed: 'The knowledge of the forge is sealed.',
 } as const;
 
 export function selectForgeMessage(random: () => number = Math.random): string {

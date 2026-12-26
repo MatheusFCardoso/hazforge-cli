@@ -6,6 +6,21 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- `anvil.lock` (lockfile v1): a strict, deterministic record of each declared skill's immutable commit, path and canonical SHA-256 content digest. It is created by `init`, maintained by `add`, `update`, `remove` and `install`, and never read or written by `list`, `search` or `info`.
+- `hazforge install --frozen-lockfile`: installs only from a valid, synchronized lockfile, never resolves versions or writes `anvil.json`/`anvil.lock`, verifies all content and restores missing skills from pinned sources.
+- Canonical skill integrity algorithm `hazforge-skill-integrity-v1`, using UTF-8 byte path ordering, length-prefixed path/content framing and padded Base64 digests. It is verified before staging, after staging and before existing content is treated as unchanged, removed or replaced.
+- Lockfile-aware installation: synchronized lockfiles restore offline-verified or pinned content without the registry; legacy projects migrate through registry resolution and release-tree verification, and get a lockfile only when complete; stale lockfiles are reconciled without silently replacing digests.
+- Lockfile transactions covered by the existing mutex, compare-and-swap writes, recovery files (`original-anvil.lock`, `change-*/previous-anvil.lock`) and rollback, plus progress stages for lockfile validation, integrity verification and sealing.
+- Schema, hashing vector, use case, rollback, concurrency, frozen installation, presentation and compiled CLI tests, and bilingual Anvil Lock documentation with CI usage and trust limitations.
+
+### Changed
+
+- Updated the CLI package and root lockfile versions to `0.0.6` with owner approval for Anvil Lock; synchronized current documentation and archive examples without creating an official release.
+- `init` reports `anvil.json and anvil.lock successfully forged.` and refuses an existing `anvil.lock`.
+- Non-interactive output adds `Success: Anvil Lock updated.` after a retained lockfile write; interactive summaries add `Anvil Lock updated.`, and lockfile-only or frozen installations end with `The knowledge of the forge is sealed.`.
+- With a matching lock entry, `remove` and `update` verify local content offline against its digest instead of downloading the release tree. A local modification is then reported as `Local skill differs from the integrity recorded in anvil.lock.`.
+- Duplicate JSON key detection is shared by the registry and lockfile parsers, and manifest file writes share a metadata persistence module, without changing manifest behavior.
+
 - Compact interactive results for `add`, `install`, `update` and `remove`, shared by commands and menus. Rows show version transitions, followed by a technical summary without zero counters and then the thematic message. The manifest is confirmed only after a retained write.
 - Installation status symbols (`●` Present, `○` Missing, `◇` Unmanaged, `✗` Invalid) and presentation symbols (`✓`, `→`, `·`), with ASCII equivalents.
 - Contextual interactive recommendations: `install` for missing skills, `search` for empty projects and an exact `add` command in `info`.

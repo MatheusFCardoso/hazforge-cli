@@ -16,6 +16,9 @@ vi.mock('../../src/application/initialize-anvil.js', async (original) => ({
   >()),
   initializeAnvil: vi.fn(),
 }));
+vi.mock('../../src/infrastructure/filesystem/lock-repository.js', () => ({
+  assertLockAbsent: vi.fn(),
+}));
 vi.mock('../../src/infrastructure/filesystem/anvil-repository.js', () => ({
   assertAnvilAbsent: vi.fn(),
 }));
@@ -63,7 +66,9 @@ describe('init coordination', () => {
       },
       expect.any(AbortSignal),
     );
-    expect(stdout).toBe('Success: anvil.json successfully forged.\n');
+    expect(stdout).toBe(
+      'Success: anvil.json and anvil.lock successfully forged.\n',
+    );
     expect(stderr).toBe('');
     expect(forge.selectForgeMessage).not.toHaveBeenCalled();
   });
@@ -96,7 +101,7 @@ describe('init coordination', () => {
       expect.any(AbortSignal),
     );
     expect(stdout).toBe(
-      `\nᛞ Awaken your anvil\n\nSuccess: anvil.json successfully forged.\n\nᛞ A new forge has awakened.\n\n\nᛞ ${forge.forgeMessages[1]}\n\n`,
+      `\nᛞ Awaken your anvil\n\nSuccess: anvil.json and anvil.lock successfully forged.\n\nᛞ A new forge has awakened.\n\n\nᛞ ${forge.forgeMessages[1]}\n\n`,
     );
   });
   it('emits neither confirmation nor phrase while persistence is pending', async () => {
@@ -121,7 +126,7 @@ describe('init coordination', () => {
     complete();
     expect(await operation).toBe(0);
     expect(stdout).toBe(
-      `Success: anvil.json successfully forged.\n\nᛞ A new forge has awakened.\n\n\nᛞ ${forge.forgeMessages[1]}\n\n`,
+      `Success: anvil.json and anvil.lock successfully forged.\n\nᛞ A new forge has awakened.\n\n\nᛞ ${forge.forgeMessages[1]}\n\n`,
     );
   });
   it('cancels without invoking the writer and preserves exit code 130', async () => {

@@ -421,11 +421,18 @@ export function countSkillResults(
  * Compact interactive result rows and technical summary for skill operations.
  * Failures are not rendered here: their diagnostics remain on standard error.
  */
+export interface MetadataWrites {
+  manifest: boolean;
+  lock: boolean;
+}
+
 export function renderSkillResults(
   results: readonly SkillResult[],
-  manifestWritten: boolean,
+  written: boolean | MetadataWrites,
   columns = process.stdout.columns || 80,
 ): string {
+  const { manifest: manifestWritten, lock: lockWritten } =
+    typeof written === 'boolean' ? { manifest: written, lock: false } : written;
   const theme = stdoutTheme();
   const ascii = useAscii();
   const check = symbol('success');
@@ -481,6 +488,7 @@ export function renderSkillResults(
     .filter(([count]) => count > 0)
     .map(([count, label]) => `${count} ${label}`);
   if (manifestWritten) parts.push('Anvil Manifest updated.');
+  if (lockWritten) parts.push('Anvil Lock updated.');
   return [
     ...lines,
     ...(lines.length ? [''] : []),

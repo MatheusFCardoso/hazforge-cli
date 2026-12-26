@@ -128,7 +128,7 @@ export async function runCli(
 
   program
     .command('init')
-    .description('Create an anvil.json manifest in the current directory')
+    .description('Create anvil.json and anvil.lock in the current directory')
     .option('-y, --yes', 'Use default project values without prompts')
     .allowExcessArguments(false)
     .action(async (options: { yes?: boolean }) => {
@@ -169,9 +169,15 @@ export async function runCli(
   program
     .command('install')
     .description('Restore exact declared skill versions in this project')
+    .option(
+      '--frozen-lockfile',
+      'Install exactly from anvil.lock; fail if it is missing or out of sync, and never modify anvil.json or anvil.lock',
+    )
     .allowExcessArguments(false)
-    .action(async () => {
-      exitCode = await runInstall(managementSource(), logger);
+    .action(async (options: { frozenLockfile?: boolean }) => {
+      exitCode = await runInstall(managementSource(), logger, process.cwd(), {
+        frozenLockfile: options.frozenLockfile === true,
+      });
     });
   program
     .command('list')

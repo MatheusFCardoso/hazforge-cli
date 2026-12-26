@@ -1,6 +1,7 @@
 import { reportProgress } from '../domain/operation-progress.js';
 import type { ProgressObserver } from '../domain/operation-progress.js';
 import { declaredSkillVersion } from '../domain/anvil.js';
+import { lockEntry, pinnedSkill, withLockEntry } from '../domain/lockfile.js';
 import { compareRegistryVersions } from '../domain/registry.js';
 import { SkillError } from '../domain/skill.js';
 import type { SkillContentSource, SkillResult } from '../domain/skill.js';
@@ -9,9 +10,11 @@ import { registryVersionSchema } from '../schemas/registry-schema.js';
 import {
   localSkillStatus,
   verifyLocalSkill,
+  verifyLockedSkill,
 } from '../infrastructure/filesystem/skill-filesystem.js';
 import { resolveSkillRelease } from './resolve-skill-release.js';
 import {
+  downloadVerifiedSkill,
   installedManifest,
   processSkillBatch,
   targetDirectory,
@@ -62,31 +65,40 @@ export async function updateSkills(
           });
           if (compareRegistryVersions(target.selectedVersion, current) <= 0)
             return { id: skill, version: current, status: 'up-to-date' };
-          const previous = resolveSkillRelease(registry, skill, current);
-          reportProgress(progress, { stage: 'tree', id: skill });
-          const oldTree = await source.getTree(previous.release, signal);
-          reportProgress(progress, { stage: 'check-local', id: skill });
-          await verifyLocalSkill(path, oldTree);
-          reportProgress(progress, { stage: 'tree', id: skill });
-          const tree = await source.getTree(target.release, signal);
-          reportProgress(progress, { stage: 'download', id: skill });
-          const content = await source.download(
+          const pinned = pinnedSkill(transaction.lockfile, skill, current);
+          let oldTree;
+          if (pinned) {
+            reportProgress(progress, { stage: 'integrity', id: skill });
+            oldTree = await verifyLockedSkill(path, pinned.integrity);
+          } else {
+            const previous = resolveSkillRelease(registry, skill, current);
+            reportProgress(progress, { stage: 'tree', id: skill });
+            oldTree = await source.getTree(previous.release, signal);
+            reportProgress(progress, { stage: 'check-local', id: skill });
+            await verifyLocalSkill(path, oldTree);
+          }
+          const { tree, content, integrity } = await downloadVerifiedSkill(
+            source,
             skill,
             target.release,
-            tree,
             signal,
             progress,
           );
           await transaction.apply(
             skill,
-            installedManifest(
-              transaction.manifest,
-              skill,
-              target.selectedVersion,
-            ),
-            oldTree,
-            tree,
-            content,
+            {
+              manifest: installedManifest(
+                transaction.manifest,
+                skill,
+                target.selectedVersion,
+              ),
+              lockfile: withLockEntry(
+                transaction.lockfile,
+                skill,
+                lockEntry(target.selectedVersion, target.release, integrity),
+              ),
+            },
+            { oldTree, newTree: tree, content, integrity },
           );
           return {
             id: skill,

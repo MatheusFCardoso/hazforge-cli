@@ -1,6 +1,6 @@
 {
   "plain--init": {
-    "stdout": "Success: anvil.json successfully forged.\n",
+    "stdout": "Success: anvil.json and anvil.lock successfully forged.\n",
     "stderr": "",
     "exit": 0
   },
@@ -80,12 +80,12 @@
     "exit": 0
   },
   "plain--add": {
-    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\n",
     "stderr": "",
     "exit": 0
   },
   "plain--add-historical": {
-    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\n",
     "stderr": "",
     "exit": 0
   },
@@ -120,17 +120,17 @@
     "exit": 130
   },
   "plain--install": {
-    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: rune-two@0.2.0 installed.\nSuccess: Anvil Manifest updated.\nInfo: 2 installed, 0 unchanged, 0 not found, 0 failed.\n",
+    "stdout": "Success: rune-one@0.1.0 installed.\nSuccess: rune-two@0.2.0 installed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\nInfo: 2 installed, 0 unchanged, 0 not found, 0 failed.\n",
     "stderr": "",
     "exit": 0
   },
   "plain--install-none": {
-    "stdout": "Info: No declared skills to install.\n",
+    "stdout": "Success: Anvil Lock updated.\nInfo: No declared skills to install.\n",
     "stderr": "",
     "exit": 0
   },
   "plain--install-mixed": {
-    "stdout": "Success: rune-one@0.2.0 already installed.\nSuccess: rune-two@0.1.0 installed.\nInfo: 1 installed, 1 unchanged, 0 not found, 0 failed.\n",
+    "stdout": "Success: rune-one@0.2.0 already installed.\nSuccess: rune-two@0.1.0 installed.\nSuccess: Anvil Lock updated.\nInfo: 1 installed, 1 unchanged, 0 not found, 0 failed.\n",
     "stderr": "",
     "exit": 0
   },
@@ -145,12 +145,12 @@
     "exit": 130
   },
   "plain--update-one": {
-    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 0 unchanged, 0 not found, 0 failed.\n",
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\nInfo: 1 updated, 0 unchanged, 0 not found, 0 failed.\n",
     "stderr": "",
     "exit": 0
   },
   "plain--update-all": {
-    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
     "stderr": "",
     "exit": 0
   },
@@ -166,7 +166,7 @@
   },
   "plain--update-modified": {
     "stdout": "Info: 0 updated, 0 unchanged, 0 not found, 1 failed.\n",
-    "stderr": "Error: rune-one: Local skill contains additional or missing files/directories. Preserve your changes before retrying.\n",
+    "stderr": "Error: rune-one: Local skill differs from the integrity recorded in anvil.lock. Preserve your changes before retrying.\n",
     "exit": 1
   },
   "plain--update-write-fail": {
@@ -175,7 +175,7 @@
     "exit": 1
   },
   "plain--remove": {
-    "stdout": "Success: rune-one@0.2.0 removed.\nSuccess: Anvil Manifest updated.\n",
+    "stdout": "Success: rune-one@0.2.0 removed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\n",
     "stderr": "",
     "exit": 0
   },
@@ -191,7 +191,7 @@
   },
   "plain--remove-modified": {
     "stdout": "",
-    "stderr": "Error: Local skill contains additional or missing files/directories. Preserve your changes before retrying.\n",
+    "stderr": "Error: Local skill differs from the integrity recorded in anvil.lock. Preserve your changes before retrying.\n",
     "exit": 1
   },
   "nocolor--list-states": {
@@ -215,12 +215,12 @@
     "exit": 1
   },
   "nocolor--update-all": {
-    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
     "stderr": "",
     "exit": 0
   },
   "nocolor--add": {
-    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\n",
     "stderr": "",
     "exit": 0
   },
@@ -245,12 +245,12 @@
     "exit": 1
   },
   "ascii--update-all": {
-    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
     "stderr": "",
     "exit": 0
   },
   "ascii--add": {
-    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\n",
     "stderr": "",
     "exit": 0
   },
@@ -275,12 +275,12 @@
     "exit": 1
   },
   "ci--update-all": {
-    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
     "stderr": "",
     "exit": 0
   },
   "ci--add": {
-    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\n",
     "stderr": "",
     "exit": 0
   },
@@ -305,12 +305,12 @@
     "exit": 1
   },
   "force--update-all": {
-    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
+    "stdout": "Success: rune-one@0.2.0 updated (previously 0.1.0).\nSuccess: rune-two@0.2.0 up to date; no downgrade performed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\nInfo: 1 updated, 1 unchanged, 0 not found, 0 failed.\n",
     "stderr": "",
     "exit": 0
   },
   "force--add": {
-    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\n",
+    "stdout": "Success: rune-one@0.2.0 installed.\nSuccess: Anvil Manifest updated.\nSuccess: Anvil Lock updated.\n",
     "stderr": "",
     "exit": 0
   }
