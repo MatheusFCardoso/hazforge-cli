@@ -6,6 +6,41 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Added
 
+- Project-local skills for Claude Code (`.claude/skills/`) alongside OpenAI Codex, with per-skill targets chosen through a checkbox selector (ASCII `[x]`/`[ ]`) or the repeatable `--agent <id>` option of `init`, `add` and `remove`.
+- Anvil Manifest schema 2 with per-skill `version` and `agents`. Schema 1 is still read as Codex and migrates only on a successful content change.
+- Multi-destination transactions: one download and lock entry per skill, verification of every destination and rollback of all of them.
+- `@clack/core` 1.6.0 as a direct dependency (already installed through `@clack/prompts`) for the ASCII selector.
+
+### Changed
+
+- Updated the CLI package and root lockfile versions to `0.0.7` with owner approval for Multi-Agent Skill Installation; synchronized current documentation and archive examples without creating an official release.
+- `init` records `agents: ["codex"]` by default. Interactive `add` and `remove` ask for targets.
+- Interactive `list` has one column per agent and counts installations; interactive results name the agent. Non-interactive output of Codex-only projects is unchanged; other projects add `[codex]`/`[claude]`.
+- `add` verifies installed content against the locked digest before reporting it as already installed.
+- Skills found in `.claude/skills/` are listed. Help and About no longer describe Codex only.
+- Writes that change nothing semantically no longer reformat `anvil.json` or `anvil.lock`.
+
+- `anvil.lock` (lockfile v1): a strict, deterministic record of each declared skill's immutable commit, path and canonical SHA-256 content digest. It is created by `init`, maintained by `add`, `update`, `remove` and `install`, and never read or written by `list`, `search` or `info`.
+- `hazforge install --frozen-lockfile`: installs only from a valid, synchronized lockfile, never resolves versions or writes `anvil.json`/`anvil.lock`, verifies all content and restores missing skills from pinned sources.
+- Canonical skill integrity algorithm `hazforge-skill-integrity-v1`, using UTF-8 byte path ordering, length-prefixed path/content framing and padded Base64 digests. It is verified before staging, after staging and before existing content is treated as unchanged, removed or replaced.
+- Lockfile-aware installation: synchronized lockfiles restore offline-verified or pinned content without the registry; legacy projects migrate through registry resolution and release-tree verification, and get a lockfile only when complete; stale lockfiles are reconciled without silently replacing digests.
+- Lockfile transactions covered by the existing mutex, compare-and-swap writes, recovery files (`original-anvil.lock`, `change-*/previous-anvil.lock`) and rollback, plus progress stages for lockfile validation, integrity verification and sealing.
+- Schema, hashing vector, use case, rollback, concurrency, frozen installation, presentation and compiled CLI tests, and bilingual Anvil Lock documentation with CI usage and trust limitations.
+
+### Changed
+
+- Updated the CLI package and root lockfile versions to `0.0.6` with owner approval for Anvil Lock; synchronized current documentation and archive examples without creating an official release.
+- `init` reports `anvil.json and anvil.lock successfully forged.` and refuses an existing `anvil.lock`.
+- Non-interactive output adds `Success: Anvil Lock updated.` after a retained lockfile write; interactive summaries add `Anvil Lock updated.`, and lockfile-only or frozen installations end with `The knowledge of the forge is sealed.`.
+- With a matching lock entry, `remove` and `update` verify local content offline against its digest instead of downloading the release tree. A local modification is then reported as `Local skill differs from the integrity recorded in anvil.lock.`.
+- Duplicate JSON key detection is shared by the registry and lockfile parsers, and manifest file writes share a metadata persistence module, without changing manifest behavior.
+
+- Compact interactive results for `add`, `install`, `update` and `remove`, shared by commands and menus. Rows show version transitions, followed by a technical summary without zero counters and then the thematic message. The manifest is confirmed only after a retained write.
+- Installation status symbols (`●` Present, `○` Missing, `◇` Unmanaged, `✗` Invalid) and presentation symbols (`✓`, `→`, `·`), with ASCII equivalents.
+- Contextual interactive recommendations: `install` for missing skills, `search` for empty projects and an exact `add` command in `info`.
+- Standardized interactive headers (`<rune> <Title> · <message>`) for `search`, `info` and `list`; `info` adds aligned metadata, a latest-version label and a 12-character display commit.
+- Compiled non-interactive output contract test using bytes captured before the refinement, plus interactive layout, symbol and logger color tests.
+
 - Operation/state-specific runes, bold contextual forge messages independent of technical logging, and semantic status colors with ASCII alternatives.
 - Native cancellable loading indicators driven by real skill/manifest/recovery events and verified-file/batch counters, without artificial delays or Clack's animated input blocker.
 - Responsive skill tables, decorated menu options, lifecycle/progress regression tests and bilingual terminal documentation.
@@ -40,6 +75,12 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Code quality tooling, cross-platform CI, package preparation, and bilingual documentation.
 
 ### Fixed
+
+- Indentation loss when wrapping interactive terminal lines. Continuation lines keep their margin, and widths are measured in terminal cells (graphemes, wide characters, ignored ANSI) without loops at minimal widths.
+- Excessive interactive `list` output: absolute paths now appear as a project-relative location, zero counters are omitted and the summary fits on one line.
+- Logger labels shared one color; interactive terminals now use the semantic accent, success, warning, error and muted colors. Non-interactive output keeps its previous styles.
+- Interactive layout in narrow terminals: tables, headers, metadata and results use a two-space margin and vertical fallbacks without overflow.
+- Lint and format checks failing on local editor-extension state: `.github/modernize/` and `.ui5-tools/` are excluded, scoped narrowly.
 
 - Made the skill installation test independent of filesystem directory enumeration order while preserving exact content assertions across platforms.
 
@@ -76,3 +117,7 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Installation checks accept a prebuilt archive with checksum and verify isolated global installation and uninstallation.
 
 - Replaced the originally specified tsup build tool with tsdown, authorized by the owner because tsup is no longer actively maintained.
+
+### Removed
+
+- The unreferenced `registryMessages.info` phrase, superseded by the standardized `info` header.

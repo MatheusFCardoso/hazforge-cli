@@ -47,8 +47,11 @@ globalThis.fetch = async (url, options) => {
     process.emit('SIGINT');
     options.signal.throwIfAborted();
   }
-  if (address.endsWith('/main/registry.json'))
+  if (address.endsWith('/main/registry.json')) {
+    if (mode === 'registry-offline')
+      throw new TypeError('Fixture registry unavailable');
     return Response.json(fixture.registry);
+  }
   const commit = /\/git\/trees\/([a-f0-9]{40})\?recursive=1$/.exec(
     address,
   )?.[1];

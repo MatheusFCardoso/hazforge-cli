@@ -1,21 +1,17 @@
 import { RegistryError } from '../../domain/registry.js';
-import { randomUUID } from 'node:crypto';
-import type { FileHandle } from 'node:fs/promises';
 import { promises as fs } from 'node:fs';
 import { join } from 'node:path';
 import { anvilFilename } from '../../domain/anvil.js';
 import type { AnvilManifest } from '../../domain/anvil.js';
-import { parseAnvil, validateAnvil } from '../../schemas/anvil-schema.js';
-import { SkillError } from '../../domain/skill.js';
 import {
-  entryStat,
-  readRegularFile,
-  sameIdentity,
-} from './skill-filesystem.js';
-
-function hasCode(error: unknown, code: string): boolean {
-  return error instanceof Error && 'code' in error && error.code === code;
-}
+  manifestDocument,
+  parseAnvil,
+  validateAnvil,
+} from '../../schemas/anvil-schema.js';
+import { SkillError } from '../../domain/skill.js';
+import { entryStat, hasCode, readRegularFile } from './skill-filesystem.js';
+import { createMetadataFile, replaceMetadataFile } from './metadata-file.js';
+import type { MetadataFile } from './metadata-file.js';
 
 function existingManifest(cause?: unknown): Error {
   return new Error(
@@ -73,7 +69,21 @@ export async function readAnvilContent(directory: string): Promise<string> {
 }
 
 export function serializeAnvil(manifest: AnvilManifest): string {
-  return `${JSON.stringify(validateAnvil(manifest), null, 2)}\n`;
+  const document = manifestDocument(manifest);
+  validateAnvil(document);
+  return `${JSON.stringify(document, null, 2)}\n`;
+}
+
+export function anvilFile(directory: string): MetadataFile {
+  return {
+    directory,
+    filename: anvilFilename,
+    temporaryPrefix: '.anvil-',
+    read: () => readAnvilContent(directory),
+    validate: (content) => {
+      parseAnvil(content);
+    },
+  };
 }
 
 export async function replaceAnvilContent(
@@ -81,46 +91,7 @@ export async function replaceAnvilContent(
   expected: string,
   content: string,
 ): Promise<void> {
-  parseAnvil(content);
-  const destination = join(directory, anvilFilename);
-  const before = await fs.lstat(destination);
-  if ((await readAnvilContent(directory)) !== expected)
-    throw new SkillError(
-      'concurrent',
-      'anvil.json changed during the operation. Preserve the current file and retry.',
-    );
-  const temporary = join(directory, `.anvil-${randomUUID()}.tmp`);
-  let owned = false;
-  let failure: unknown;
-  try {
-    const handle = await fs.open(temporary, 'wx', before.mode & 0o777);
-    owned = true;
-    await writeAndCloseManifest(handle, content);
-    if (
-      !sameIdentity(before, await fs.lstat(destination)) ||
-      (await readAnvilContent(directory)) !== expected
-    )
-      throw new SkillError(
-        'concurrent',
-        'anvil.json changed during the operation. Preserve the current file and retry.',
-      );
-    await fs.rename(temporary, destination);
-  } catch (cause) {
-    failure = cause;
-  }
-  if (owned) {
-    try {
-      await fs.unlink(temporary);
-    } catch (cause) {
-      if (!hasCode(cause, 'ENOENT'))
-        failure = new SkillError(
-          'filesystem',
-          `Unable to clean temporary manifest ${temporary}.`,
-          { cause: failure ? new AggregateError([failure, cause]) : cause },
-        );
-    }
-  }
-  if (failure) throw failure;
+  await replaceMetadataFile(anvilFile(directory), expected, content);
 }
 
 export async function writeAnvil(
@@ -129,78 +100,16 @@ export async function writeAnvil(
   signal?: AbortSignal,
 ): Promise<void> {
   if (signal?.aborted) throw new RegistryError('cancelled', 'Cancelled.');
-  const content = `${JSON.stringify(validateAnvil(manifest), null, 2)}\n`;
-  const temporary = join(directory, `.anvil-${randomUUID()}.tmp`);
-  let owned = false;
-  let published = false;
-  let publishing = false;
-  let failure: unknown;
-  try {
-    const handle = await fs.open(temporary, 'wx', 0o600);
-    owned = true;
-    await writeAndCloseManifest(handle, content);
-    if (signal?.aborted) throw new RegistryError('cancelled', 'Cancelled.');
-    // link() publishes complete bytes without replacing any existing entry.
-    // Unlike rename(), it fails if another initializer won the race.
-    publishing = true;
-    await fs.link(temporary, join(directory, anvilFilename));
-    published = true;
-  } catch (cause) {
-    failure =
-      cause instanceof RegistryError && cause.code === 'cancelled'
-        ? cause
-        : publishing && hasCode(cause, 'EEXIST')
-          ? existingManifest(cause)
-          : new Error(
-              'Unable to create anvil.json. Check permissions, free space and filesystem support for hard links.',
-              { cause },
-            );
-  } finally {
-    if (owned) {
-      try {
-        await fs.unlink(temporary);
-      } catch (cause) {
-        const cleanup = new Error(
-          `${published ? 'anvil.json was created, but' : 'Initialization failed and'} its temporary file could not be removed. Check directory permissions and remove ${temporary}.`,
-          { cause },
-        );
-        failure = failure
-          ? new Error(cleanup.message, {
-              cause: new AggregateError(
-                [failure, cleanup],
-                'Manifest creation and temporary cleanup failed.',
-                { cause: failure },
-              ),
-            })
-          : cleanup;
-      }
-    }
-  }
-  if (failure) throw failure;
-}
-
-async function writeAndCloseManifest(
-  handle: FileHandle,
-  content: string,
-): Promise<void> {
-  let writeFailure: unknown;
-  try {
-    await handle.writeFile(content, 'utf8');
-    await handle.sync();
-  } catch (cause) {
-    writeFailure = cause;
-  }
-  try {
-    await handle.close();
-  } catch (cause) {
-    if (writeFailure) {
-      throw new AggregateError(
-        [writeFailure, cause],
-        'Unable to write and close the temporary manifest.',
-        { cause },
-      );
-    }
-    throw cause;
-  }
-  if (writeFailure) throw writeFailure;
+  await createMetadataFile(
+    anvilFile(directory),
+    serializeAnvil(manifest),
+    ({ publishing, cause }) =>
+      publishing && hasCode(cause, 'EEXIST')
+        ? existingManifest(cause)
+        : new Error(
+            'Unable to create anvil.json. Check permissions, free space and filesystem support for hard links.',
+            { cause },
+          ),
+    signal,
+  );
 }

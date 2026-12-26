@@ -1,7 +1,7 @@
+import type { AgentId } from './agent.js';
 import type { ProgressObserver } from './operation-progress.js';
 import type { RegistrySource, RegistryVersion } from './registry.js';
 
-export const codexSkillsPath = ['.agents', 'skills'] as const;
 export const skillLimits = {
   treeBytes: 8 * 1024 * 1024,
   files: 1_000,
@@ -39,6 +39,8 @@ export type LocalSkillStatus = 'Present' | 'Missing' | 'Unmanaged' | 'Invalid';
 export interface LocalSkill {
   id: string;
   version?: string;
+  /** Set only when a target other than Codex is involved. */
+  agent?: AgentId;
   path: string;
   status: LocalSkillStatus;
 }
@@ -47,6 +49,8 @@ export interface SkillResult {
   id: string;
   version?: string;
   previousVersion?: string;
+  /** Set only when a target other than Codex is involved. */
+  agent?: AgentId;
   status:
     'installed' | 'updated' | 'removed' | 'present' | 'up-to-date' | 'failed';
   error?: Error;
@@ -61,7 +65,8 @@ export class SkillError extends Error {
       | 'filesystem'
       | 'concurrent'
       | 'rollback'
-      | 'content',
+      | 'content'
+      | 'integrity',
     message: string,
     options?: ErrorOptions,
   ) {

@@ -50,12 +50,20 @@ describe('compiled Anvil initialization', () => {
     async (flag) => {
       const result = run(['init', flag]);
       expect(result.status).toBe(0);
-      expect(result.stdout).toBe('Success: anvil.json successfully forged.\n');
+      expect(result.stdout).toBe(
+        'Success: anvil.json and anvil.lock successfully forged.\n',
+      );
       expect(result.stderr).toBe('');
       expect(await fs.readFile(join(directory, 'anvil.json'), 'utf8')).toBe(
-        '{\n  "schemaVersion": 1,\n  "name": "my-anvil-project",\n  "version": "0.0.1",\n  "description": "",\n  "agents": [],\n  "skills": {}\n}\n',
+        '{\n  "schemaVersion": 2,\n  "name": "my-anvil-project",\n  "version": "0.0.1",\n  "description": "",\n  "agents": [\n    "codex"\n  ],\n  "skills": {}\n}\n',
       );
-      expect(await fs.readdir(directory)).toEqual(['anvil.json']);
+      expect(await fs.readFile(join(directory, 'anvil.lock'), 'utf8')).toBe(
+        '{\n  "lockfileVersion": 1,\n  "skills": {}\n}\n',
+      );
+      expect((await fs.readdir(directory)).sort()).toEqual([
+        'anvil.json',
+        'anvil.lock',
+      ]);
       expect(await fs.readdir(temporary)).toEqual(['My Ánvil Project']);
     },
   );
@@ -89,7 +97,9 @@ describe('compiled Anvil initialization', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toBe(stripVTControlCharacters(result.stdout));
     expect(result.stdout).not.toMatch(/██|Project name|Choose an action/);
-    expect(result.stdout).toBe('Success: anvil.json successfully forged.\n');
+    expect(result.stdout).toBe(
+      'Success: anvil.json and anvil.lock successfully forged.\n',
+    );
     expect(result.stderr).toBe('');
   });
   it.each([
@@ -159,7 +169,10 @@ describe('compiled Anvil initialization', () => {
     expect(
       JSON.parse(await fs.readFile(join(directory, 'anvil.json'), 'utf8'))
         .schemaVersion,
-    ).toBe(1);
-    expect(await fs.readdir(directory)).toEqual(['anvil.json']);
+    ).toBe(2);
+    expect((await fs.readdir(directory)).sort()).toEqual([
+      'anvil.json',
+      'anvil.lock',
+    ]);
   });
 });

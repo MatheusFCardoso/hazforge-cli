@@ -1,4 +1,5 @@
 import { RegistryError } from '../domain/registry.js';
+import { countSkillResults, renderSkillResults } from './skills-output.js';
 import type { SkillResult } from '../domain/skill.js';
 import type { createLogger } from './logger.js';
 import { skillManagementMessages } from './forge-messages.js';
@@ -20,6 +21,7 @@ export async function runSkillOperation(
     signal: AbortSignal,
     progress: ProgressObserver,
   ) => Promise<SkillResult[]>,
+  { frozen = false }: { frozen?: boolean } = {},
 ): Promise<number> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -31,12 +33,16 @@ export async function runSkillOperation(
     );
     const indicator = createForgeSpinner(action);
     const written = new Set<string>();
+    // Metadata-only lock writes without a skill are keyed by ''.
+    const sealed = new Set<string>();
     const recovered = new Set<string>();
     let position: Pick<OperationProgress, 'index' | 'total'> = {};
     const progress: ProgressObserver = (event) => {
       if (event.index !== undefined && event.total !== undefined)
         position = { index: event.index, total: event.total };
       if (event.stage === 'manifest-written' && event.id) written.add(event.id);
+      if (event.stage === 'lock-written') sealed.add(event.id ?? '');
+      if (event.stage === 'rolled-back') sealed.delete(event.id ?? '');
       if (event.stage === 'rolled-back' && event.id) {
         written.delete(event.id);
         recovered.add(event.id);
@@ -66,7 +72,7 @@ export async function runSkillOperation(
           `${result.id}: ${result.error?.message ?? 'Skill operation failed.'}`,
         );
         logger.debug(`Skill ${action} failed.`, result.error);
-      } else {
+      } else if (!interactive) {
         const version = result.version ? `@${result.version}` : '';
         const previous = result.previousVersion
           ? ` (previously ${result.previousVersion})`
@@ -77,30 +83,28 @@ export async function runSkillOperation(
             : result.status === 'up-to-date'
               ? 'up to date; no downgrade performed'
               : result.status;
-        logger.success(`${result.id}${version} ${status}${previous}.`);
+        const agent = result.agent ? ` [${result.agent}]` : '';
+        logger.success(`${result.id}${version} ${status}${previous}${agent}.`);
       }
     }
-    if (written.size) logger.success('Anvil Manifest updated.');
-    if (action === 'install' || action === 'update') {
-      const changed = results.filter((result) =>
-        ['installed', 'updated'].includes(result.status),
-      ).length;
-      const unchanged = results.filter((result) =>
-        ['present', 'up-to-date'].includes(result.status),
-      ).length;
-      const notFound = results.filter(
-        (result) =>
-          result.error instanceof RegistryError &&
-          result.error.message.startsWith('Unknown skill'),
-      ).length;
-      const failed = results.filter(
-        (result) => result.status === 'failed',
-      ).length;
-      logger.info(
-        results.length
-          ? `${changed} ${action === 'install' ? 'installed' : 'updated'}, ${unchanged} unchanged, ${notFound} not found, ${failed - notFound} failed.`
-          : `No declared skills to ${action}.`,
+    if (interactive && results.length)
+      process.stdout.write(
+        renderSkillResults(results, {
+          manifest: written.size > 0,
+          lock: sealed.size > 0,
+        }),
       );
+    else {
+      if (written.size) logger.success('Anvil Manifest updated.');
+      if (sealed.size) logger.success('Anvil Lock updated.');
+      if (action === 'install' || action === 'update') {
+        const counts = countSkillResults(results);
+        logger.info(
+          results.length
+            ? `${counts.installed + counts.updated} ${action === 'install' ? 'installed' : 'updated'}, ${counts.unchanged} unchanged, ${counts.notFound} not found, ${counts.failed} failed.`
+            : `No declared skills to ${action}.`,
+        );
+      }
     }
     const failed = results.some((result) => result.status === 'failed');
     if (interactive && !failed && results.length) {
@@ -110,15 +114,17 @@ export async function runSkillOperation(
       const phrase =
         action === 'install' && changed
           ? skillManagementMessages.restored
-          : action === 'add'
-            ? changed
-              ? skillManagementMessages.installed
-              : skillManagementMessages.present
-            : action === 'remove'
-              ? skillManagementMessages.removed
-              : action === 'update' && changed
-                ? skillManagementMessages.updated
-                : skillManagementMessages.current;
+          : action === 'install' && (frozen || sealed.size > 0)
+            ? skillManagementMessages.sealed
+            : action === 'add'
+              ? changed
+                ? skillManagementMessages.installed
+                : skillManagementMessages.present
+              : action === 'remove'
+                ? skillManagementMessages.removed
+                : action === 'update' && changed
+                  ? skillManagementMessages.updated
+                  : skillManagementMessages.current;
       forgeMessage(
         phrase,
         phrase === skillManagementMessages.current ? undefined : action,

@@ -1,3 +1,4 @@
+import { visibleWidth } from '../../src/ui/border.js';
 import { createForgeSpinner } from '../../src/ui/forge-spinner.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -283,15 +284,20 @@ describe('request presentation lifecycle', () => {
 
 describe('technical output and command errors', () => {
   it('uses a compact layout for narrow terminals without losing identifiers', () => {
-    expect(renderSkills(registry.skills, '', 20)).toContain(
-      'java-api-logging-sta\nndards\nVERSION: 0.10.0',
+    const narrow = renderSkills(registry.skills, '', 20);
+    expect(narrow.replace(/\s/g, '')).toContain(
+      'java-api-logging-standardsVERSION:0.10.0',
+    );
+    expect(narrow).toContain('    VERSION: 0.10.0');
+    expect(narrow.split('\n').every((line) => visibleWidth(line) <= 20)).toBe(
+      true,
     );
     expect(renderSkills([], 'none')).toContain('No runes answer your call.');
   });
   it('renders info context and suppresses it outside terminals', async () => {
     const info = await getSkillInfo(source(), 'java-api-logging-standards');
     expect(renderSkillInfo(info)).toContain(
-      'Every rune carries the wisdom of its creator.',
+      'ᚨ Skill Information · Unveiling the knowledge within.',
     );
     vi.spyOn(theme, 'isInteractive').mockReturnValue(false);
     expect(renderSkillInfo(info)).not.toContain('rune');

@@ -6,4 +6,6 @@ coverage/
 .DS_Store
 artifacts/
 .agents/
+.claude/
 anvil.json
+anvil.lock

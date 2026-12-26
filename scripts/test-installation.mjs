@@ -182,17 +182,24 @@ function verifyInstallation() {
     }
     const projectDirectory = mkdtempSync(join(temporary, 'anvil project '));
     const init = successful(invoke(['init', '--yes'], projectDirectory));
-    assert.match(init.stdout, /^Success: anvil.json successfully forged\.\n$/);
+    assert.match(
+      init.stdout,
+      /^Success: anvil.json and anvil.lock successfully forged\.\n$/,
+    );
     assert.equal(init.stderr, '');
     const manifestPath = join(projectDirectory, 'anvil.json');
     const manifestBytes = readFileSync(manifestPath, 'utf8');
     const manifest = JSON.parse(manifestBytes);
-    assert.equal(manifest.schemaVersion, 1);
+    assert.equal(manifest.schemaVersion, 2);
     assert.equal(manifest.version, '0.0.1');
     assert.equal(manifest.description, '');
-    assert.deepEqual(manifest.agents, []);
+    assert.deepEqual(manifest.agents, ['codex']);
     assert.deepEqual(manifest.skills, {});
     assert.equal(manifestBytes, `${JSON.stringify(manifest, null, 2)}\n`);
+    assert.equal(
+      readFileSync(join(projectDirectory, 'anvil.lock'), 'utf8'),
+      '{\n  "lockfileVersion": 1,\n  "skills": {}\n}\n',
+    );
     const listing = successful(invoke(['list'], projectDirectory));
     assert.match(listing.stdout, /0 declared skills/);
     assert.equal(listing.stderr, '');
@@ -201,6 +208,16 @@ function verifyInstallation() {
         successful(invoke([command], projectDirectory)).stdout,
         /No declared skills/,
       );
+    const lockBytes = readFileSync(join(projectDirectory, 'anvil.lock'));
+    assert.match(
+      successful(invoke(['install', '--frozen-lockfile'], projectDirectory))
+        .stdout,
+      /No declared skills/,
+    );
+    assert.deepEqual(
+      readFileSync(join(projectDirectory, 'anvil.lock')),
+      lockBytes,
+    );
     const repeat = invoke(['init', '-y'], projectDirectory);
     assert.equal(repeat.status, 1);
     assert.equal(repeat.stdout, '');

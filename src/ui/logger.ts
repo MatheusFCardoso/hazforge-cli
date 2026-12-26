@@ -1,5 +1,5 @@
 import { suspendIndicator } from './forge-spinner.js';
-import { colorLevel, createTheme } from './theme.js';
+import { colorLevel, createTheme, isInteractive } from './theme.js';
 import { terminalText } from './terminal-text.js';
 
 export function isDebugEnabled(argv: string[]): boolean {
@@ -7,14 +7,34 @@ export function isDebugEnabled(argv: string[]): boolean {
   return argv.slice(0, end < 0 ? argv.length : end).includes('--debug');
 }
 
+type LogLabel = 'Info' | 'Success' | 'Warning' | 'Error' | 'Debug';
+
+// Semantic label colors apply only to interactive terminals. Redirected, CI
+// and other non-interactive output keep the original label styles byte for
+// byte, including when the destination stream itself is a TTY.
+function labelStyle(stream: NodeJS.WriteStream, label: LogLabel) {
+  const theme = createTheme(colorLevel(stream));
+  if (
+    !isInteractive(process.stdin.isTTY, process.stdout.isTTY) ||
+    stream.isTTY !== true
+  )
+    return label === 'Error' ? theme.title : theme.accent;
+  return {
+    Info: theme.accent,
+    Success: theme.success,
+    Warning: theme.warning,
+    Error: theme.error,
+    Debug: theme.muted,
+  }[label];
+}
+
 export function createLogger(debug = false) {
   function write(
     stream: NodeJS.WriteStream,
-    label: string,
+    label: LogLabel,
     message: string,
   ): void {
-    const theme = createTheme(colorLevel(stream));
-    const style = label === 'Error' ? theme.title : theme.accent;
+    const style = labelStyle(stream, label);
     suspendIndicator(() =>
       stream.write(`${style(`${label}:`)} ${terminalText(message)}\n`),
     );

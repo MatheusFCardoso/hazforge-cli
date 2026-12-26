@@ -37,7 +37,13 @@ describe('Anvil filesystem repository', () => {
     expect(await fs.readFile(join(directory, 'anvil.json'), 'utf8')).toBe(
       `${JSON.stringify(result, null, 2)}\n`,
     );
-    expect(await fs.readdir(directory)).toEqual(['anvil.json']);
+    expect((await fs.readdir(directory)).sort()).toEqual([
+      'anvil.json',
+      'anvil.lock',
+    ]);
+    expect(await fs.readFile(join(directory, 'anvil.lock'), 'utf8')).toBe(
+      '{\n  "lockfileVersion": 1,\n  "skills": {}\n}\n',
+    );
   });
   it('validates before writing any files', async () => {
     await expect(

@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { stripVTControlCharacters } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -166,16 +167,25 @@ describe('thematic presentation and real progress', () => {
           id: 'rune-one',
           version: '0.1.0',
           status: 'Missing',
-          path: '/tmp/a-long-project/.agents/skills/rune-one',
+          // Built like real paths, so separators match on every platform.
+          path: join(
+            '/',
+            'tmp',
+            'a-long-project',
+            '.agents',
+            'skills',
+            'rune-one',
+          ),
         },
       ],
       18,
     );
-    expect(result).toContain('STATUS: Missing');
-    expect(result).toContain('1 missing.');
+    expect(result.replace(/\s/g, '')).toContain('CODEX:○Missing');
     expect(result.replace(/\s/g, '')).toContain(
-      '/tmp/a-long-project/.agents/skills/rune-one',
+      '1declared·1missinginstallation',
     );
+    expect(result.replace(/\s/g, '')).toContain('Codex:.agents/skills');
+    expect(result).not.toContain('a-long-project');
     expect(result.split('\n').every((line) => [...line].length <= 18)).toBe(
       true,
     );
