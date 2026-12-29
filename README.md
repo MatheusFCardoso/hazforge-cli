@@ -12,7 +12,7 @@ The CLI already provides the Anvil Manifest, official registry search and inform
 
 Support for further agents and global skill installation are not implemented.
 
-The current package version is `0.0.7`. No official release has been published yet.
+The current package version is `0.0.8`. No official release has been published yet.
 
 ## Stack and requirements
 
@@ -46,16 +46,16 @@ cd hazforge-cli
 npm ci
 npm run build
 npm run pack:release
-npm install -g ./artifacts/hazforge-cli-0.0.7.tgz
+npm install -g ./artifacts/hazforge-cli-0.0.8.tgz
 hazforge --version
 ```
 
 The archive includes the compiled executable. Installing it requires runtime dependencies, but no TypeScript compiler or tsdown. Global installation changes your npm prefix; automated checks use a temporary prefix instead.
 
-The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.7`, the intended installation command is:
+The supported distribution is a prebuilt GitHub Release archive. No official release is available yet. After the owner publishes `v0.0.8`, the intended installation command is:
 
 ```bash
-npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.7/hazforge-cli-0.0.7.tgz
+npm install -g https://github.com/MatheusFCardoso/hazforge-cli/releases/download/v0.0.8/hazforge-cli-0.0.8.tgz
 ```
 
 Until publication, use the local archive workflow above. Download the archive and its `.sha256` sidecar to verify integrity before installation; see the [release guide](docs/releases.md) for Linux, macOS and PowerShell examples. To uninstall:
@@ -142,7 +142,7 @@ Monochrome startup preview:
 ║        ▀                                              ║
 ║                                                       ║
 ║           Forge your development workflow.            ║
-║                        v0.0.7                         ║
+║                        v0.0.8                         ║
 ╚═══════════════════════════════════════════════════════╝
 ```
 
@@ -469,7 +469,7 @@ node dist/index.js --version
 npm pack --dry-run
 npm run test:installation
 npm run pack:release
-npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.7.tgz
+npm run test:installation -- --artifact artifacts/hazforge-cli-0.0.8.tgz
 ```
 
 Test scripts build first so integration tests execute a current artifact. Tests cover output, version consistency, invalid arguments, interactivity, cancellation, color policy, and narrow banners without external network services. Coverage measures source imports in the test process; compiled subprocess tests do not contribute source coverage.
@@ -488,7 +488,8 @@ Version targets and implementation status are separate; this table does not repr
 | `0.0.4`           | Skill Manager        | Implemented                         |
 | `0.0.5`           | Terminal Visual Refinement | Implemented                          |
 | `0.0.6`           | Anvil Lock           | Implemented                          |
-| `0.0.7`           | Multi-Agent Skill Installation | Implemented; current package version |
+| `0.0.7`           | Multi-Agent Skill Installation | Implemented                          |
+| `0.0.8`           | Compressed Download Fix        | Implemented; current package version |
 | `0.1.0` (target)  | First Public Release | Planned                              |
 
 ## Contributing
