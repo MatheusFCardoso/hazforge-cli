@@ -13,6 +13,7 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 
 ### Changed
 
+- Updated the CLI package and root lockfile versions to `0.0.8` with owner approval for the Compressed Skill Download fix; synchronized current documentation and archive examples without creating an official release.
 - Updated the CLI package and root lockfile versions to `0.0.7` with owner approval for Multi-Agent Skill Installation; synchronized current documentation and archive examples without creating an official release.
 - `init` records `agents: ["codex"]` by default. Interactive `add` and `remove` ask for targets.
 - Interactive `list` has one column per agent and counts installations; interactive results name the agent. Non-interactive output of Codex-only projects is unchanged; other projects add `[codex]`/`[claude]`.
@@ -75,6 +76,8 @@ All notable changes will be documented here, following [Keep a Changelog](https:
 - Code quality tooling, cross-platform CI, package preparation, and bilingual documentation.
 
 ### Fixed
+
+- Fixed skill downloads incorrectly rejected when compressed HTTP response sizes exceed the original file size, while preserving decoded size limits and integrity validation.
 
 - Indentation loss when wrapping interactive terminal lines. Continuation lines keep their margin, and widths are measured in terminal cells (graphemes, wide characters, ignored ANSI) without loops at minimal widths.
 - Excessive interactive `list` output: absolute paths now appear as a project-relative location, zero counters are omitted and the summary fits on one line.

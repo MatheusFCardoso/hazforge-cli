@@ -46,7 +46,11 @@ export async function fetchBytes(
     if (!response.ok)
       throw new RegistryError('http', httpMessage(response.status, resource));
     const maxBytes = options.maxBytes ?? registryConfig.maxBytes;
-    const declared = response.headers.get('content-length');
+    // fetch decodes compressed bodies but keeps the encoded Content-Length, so
+    // only an unencoded length is comparable. Decoded bytes are limited below.
+    const declared = response.headers.has('content-encoding')
+      ? null
+      : response.headers.get('content-length');
     if (declared !== null && Number(declared) > maxBytes)
       throw new RegistryError(
         'size',
